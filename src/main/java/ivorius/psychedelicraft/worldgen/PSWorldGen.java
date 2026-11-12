@@ -7,11 +7,14 @@ package ivorius.psychedelicraft.worldgen;
 
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.WeightedRandomChestContent;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.IFluidContainerItem;
 
 import static cpw.mods.fml.common.registry.GameRegistry.registerWorldGenerator;
 import static ivorius.psychedelicraft.blocks.PSBlocks.*;
@@ -108,23 +111,27 @@ public class PSWorldGen
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(cigar, 0, 1, 1, 1));
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(joint, 0, 1, 1, 1));
 
-            ItemStack coffeeStack = new ItemStack(woodenMug);
-            woodenMug.fill(coffeeStack, new FluidStack(PSFluids.coffee, 1), true);
+            ItemStack coffeeStack = filled(woodenMug, PSFluids.coffee);
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(coffeeStack, 1, 4, 1));
 
-            ItemStack peyoteStack = new ItemStack(stoneCup);
-            stoneCup.fill(coffeeStack, new FluidStack(PSFluids.peyoteJuice, 1), true);
+            ItemStack peyoteStack = filled(stoneCup, PSFluids.peyoteJuice);
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(peyoteStack, 1, 1, 1));
 
-            ItemStack cocaineStack = new ItemStack(syringe);
-            syringe.fill(coffeeStack, new FluidStack(PSFluids.cocaineFluid, 1), true);
+            ItemStack cocaineStack = filled(syringe, PSFluids.cocaineFluid);
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(cocaineStack, 1, 1, 1));
 
-            ItemStack caffeineStack = new ItemStack(syringe);
-            syringe.fill(coffeeStack, new FluidStack(PSFluids.caffeineFluid, 1), true);
+            ItemStack caffeineStack = filled(syringe, PSFluids.caffeineFluid);
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(caffeineStack, 1, 1, 1));
 
             addItem(VILLAGE_BLACKSMITH, new WeightedRandomChestContent(hashMuffin, 0, 1, 8, 1));
         }
+    }
+
+    /** A full container of the fluid. */
+    private static ItemStack filled(IFluidContainerItem item, Fluid fluid)
+    {
+        ItemStack stack = new ItemStack((Item) item);
+        item.fill(stack, new FluidStack(fluid, item.getCapacity(stack)), true);
+        return stack;
     }
 }

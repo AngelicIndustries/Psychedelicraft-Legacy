@@ -6,11 +6,13 @@
 package ivorius.psychedelicraft.worldgen;
 
 import cpw.mods.fml.common.IWorldGenerator;
+import ivorius.psychedelicraft.config.PSConfig;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.common.BiomeDictionary;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.*;
 
@@ -32,6 +34,10 @@ public class GeneratorGeneric implements IWorldGenerator
     @Override
     public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider)
     {
+        // Other dimensions reuse the overworld's biome types, so only generate where the config allows.
+        if (!ArrayUtils.contains(PSConfig.genDimensions, world.provider.dimensionId))
+            return;
+
         BiomeGenBase biomeGen = world.getBiomeGenForCoords(chunkX * 16 + 8, chunkZ * 16 + 8);
 
         int generate = -1;

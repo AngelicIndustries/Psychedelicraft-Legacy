@@ -226,7 +226,11 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
                     for (Drug drug : getAllDrugs())
                         speed += drug.heartbeatSpeed();
 
-                    delayUntilHeartbeat = MathHelper.floor_float(35.0f / (speed - 1.0f));
+                    // A pulse at or below 1 used to give a negative or endless delay, and the heart never beat again.
+                    // Slow pulses now wait up to 350 ticks, as upstream does, and no delay is longer than that.
+                    delayUntilHeartbeat = speed <= 1.0f
+                            ? MathHelper.ceiling_float_int(350.0f * (speed == 1.0f ? 1.0f : 1.0f - speed))
+                            : Math.min(350, MathHelper.floor_float(35.0f / (speed - 1.0f)));
                     entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "heartBeat", heartbeatVolume, speed, false);
                 }
             }
