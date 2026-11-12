@@ -50,6 +50,20 @@ public abstract class PsycheRecipeHandler extends TemplateRecipeHandler
         return StatCollector.translateToLocalFormatted(key, args);
     }
 
+    /** Ticks as seconds, minutes or hours. */
+    protected static String duration(int ticks)
+    {
+        int seconds = ticks / 20;
+        if (seconds < 60)
+            return text("nei.psychedelicraft.duration.seconds", seconds);
+        int minutes = seconds / 60;
+        if (minutes < 60)
+            return text("nei.psychedelicraft.duration.minutes", minutes);
+        return minutes % 60 == 0
+                ? text("nei.psychedelicraft.duration.hours", minutes / 60)
+                : text("nei.psychedelicraft.duration.hoursMinutes", minutes / 60, minutes % 60);
+    }
+
     protected static void note(int y, String key, Object... args)
     {
         Minecraft.getMinecraft().fontRenderer.drawSplitString(text(key, args), 4, y, 158, 0x404040);

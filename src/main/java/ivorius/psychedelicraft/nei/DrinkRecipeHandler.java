@@ -8,6 +8,7 @@ import codechicken.nei.recipe.ShapelessRecipeHandler;
 import codechicken.nei.recipe.StackInfo;
 import ivorius.psychedelicraft.crafting.RecipeConvertFluidContainer;
 import ivorius.psychedelicraft.crafting.RecipeFillDrink;
+import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -127,7 +128,7 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
         if (fluid == null) return;
         for (DrinkRecipe recipe : recipes(result))
             if ((StackInfo.isFluidDisplayItem(result) || recipe.result.item.isItemEqual(result))
-                    && FluidProcesses.sameState(StackInfo.getFluid(recipe.result.item), fluid))
+                    && sameState(StackInfo.getFluid(recipe.result.item), fluid))
                 arecipes.add(recipe);
     }
 
@@ -168,7 +169,7 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
         {
             DrinkRecipe recipe = (DrinkRecipe) cached;
             if (recipe.result.item.isItemEqual(stack)
-                    && FluidProcesses.sameState(StackInfo.getFluid(stack), StackInfo.getFluid(recipe.result.item)))
+                    && sameState(StackInfo.getFluid(stack), StackInfo.getFluid(recipe.result.item)))
                 tooltip.add(StatCollector.translateToLocalFormatted("nei.psychedelicraft.drinkPreparation.amount", recipe.amount));
         }
         else if (cached instanceof ConvertRecipe && ((ConvertRecipe) cached).result.item.isItemEqual(stack))
@@ -243,5 +244,26 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
             super(ingredients(recipe, empty), filled.copy());
             amount = recipe.getFluidOutput().amount;
         }
+    }
+
+    /** Volume is not identity. Missing alcohol tags mean zero, but unrelated NBT still matters. */
+    private static boolean sameState(FluidStack first, FluidStack second)
+    {
+        if (first == null || second == null || first.getFluid() != second.getFluid()) return false;
+        return normalized(first).isFluidEqual(normalized(second));
+    }
+
+    private static FluidStack normalized(FluidStack source)
+    {
+        FluidStack copy = source.copy();
+        if (copy.getFluid() instanceof FluidAlcohol)
+        {
+            FluidAlcohol alcohol = (FluidAlcohol) copy.getFluid();
+            alcohol.setFermentation(copy, alcohol.getFermentation(copy));
+            alcohol.setDistillation(copy, alcohol.getDistillation(copy));
+            alcohol.setMaturation(copy, alcohol.getMaturation(copy));
+            alcohol.setIsVinegar(copy, alcohol.isVinegar(copy));
+        }
+        return copy;
     }
 }
