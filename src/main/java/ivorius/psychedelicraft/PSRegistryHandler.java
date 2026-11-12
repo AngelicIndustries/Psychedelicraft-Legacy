@@ -374,6 +374,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(slurry);
 
         alcWheatHop = new FluidAlcohol("psc_wheat_hop", 2, 0.25, 1.7, 0.1, PSConfig.alcInfoWheatHop);
+        alcWheatHop.setDrinkTypes(DrinkTypes.builder(DrinkType.BITTER)
+                .vinegar(DrinkType.VINEGAR.withName("beer_vinegar").withVariant(DrinkType.BITTER))
+                .firstFerment(DrinkType.HALF_WASH.withVariant(DrinkType.BITTER))
+                .secondFerment(DrinkType.BEER.withVariant(DrinkType.GREEN))
+                .matured(DrinkType.BEER)
+                .distilled(DrinkType.BEER));
         alcWheatHop.addName(modBase + "drinkBeer", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcWheatHop.setColor(0xaafeaa08);
         alcWheatHop.setStillIconName(modBase + "beer_still");
@@ -384,6 +390,14 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcWheatHop);
 
         alcWheat = new FluidAlcohol("psc_wheat", 2, 0.25, 1.7, 0.1, PSConfig.alcInfoWheat);
+        alcWheat.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR.withName("beer_vinegar"))
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.WASH)
+                .matured(DrinkType.BRANDY)
+                .distilled(DrinkType.VODKA)
+                .add(DrinkType.WHISKEY.withName("wheat_whiskey").withVariant(DrinkType.WELL_AGED), StatePredicate.builder().vinegar(false).minFerments(1).minMaturity(8).minDistills(1))
+                .matureDistilled(DrinkType.WHISKEY.withName("wheat_whiskey")));
         alcWheat.addName(modBase + "drinkVodka", new IntegerRange(0, 0), new IntegerRange(1, -1));
         alcWheat.addName(modBase + "drinkWhisky", new IntegerRange(0, -1), new IntegerRange(1, -1));
         alcWheat.setColor(0xaafeaa08);
@@ -395,6 +409,13 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcWheat);
 
         alcCorn = new FluidAlcohol("psc_corn", 2, 0.25, 1.7, 0.1, PSConfig.alcInfoCorn);
+        alcCorn.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.BEER.withVariant(DrinkType.GREEN))
+                .matured(DrinkType.BEER)
+                .distilled(DrinkType.VODKA)
+                .matureDistilled(DrinkType.WHISKEY));
         alcCorn.addName(modBase + "drinkBeer", new IntegerRange(0, -1), new IntegerRange(0, 0));
         alcCorn.addName(modBase + "drinkVodka", new IntegerRange(0, 0), new IntegerRange(1, -1));
         alcCorn.addName(modBase + "drinkWhisky", new IntegerRange(1, -1), new IntegerRange(1, -1));
@@ -407,6 +428,13 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcCorn);
 
         alcPotato = new FluidAlcohol("psc_potato", 2, 0.45, 1.9, 0.15, PSConfig.alcInfoPotato);
+        alcPotato.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.BEER)
+                .matured(DrinkType.BEER)
+                .distilled(DrinkType.VODKA)
+                .matureDistilled(DrinkType.POTEEN));
         alcPotato.addName(modBase + "drinkBeer", new IntegerRange(0, -1), new IntegerRange(0, 0));
         alcPotato.addName(modBase + "drinkVodka", new IntegerRange(0, 0), new IntegerRange(1, -1));
         alcPotato.addName(modBase + "drinkWhisky", new IntegerRange(0, -1), new IntegerRange(1, -1));
@@ -419,6 +447,17 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcPotato);
 
         alcRedGrapes = new FluidAlcohol("psc_red_grapes", 2, 0.55, 1.7, 0.2, PSConfig.alcInfoRedGrapes);
+        alcRedGrapes.setDrinkTypes(DrinkTypes.builder(DrinkType.JUICE)
+                .vinegar(DrinkType.VINEGAR)
+                // Upstream's age tiers only matched one fermentation, and also caught aged brandy.
+                .add(DrinkType.VINEGAR.withVariant(DrinkType.BITTER), StatePredicate.builder().vinegar(false).distills(0).minMaturity(16))
+                .firstFerment(DrinkType.HALF_WASH.withVariant(DrinkType.WINE_VARIANT))
+                .secondFerment(DrinkType.WASH.withVariant(DrinkType.WINE_VARIANT))
+                .add(DrinkType.WINE.withVariant(DrinkType.WELL_AGED), StatePredicate.builder().vinegar(false).minFerments(1).distills(0).minMaturity(14))
+                .add(DrinkType.WINE.withVariant(DrinkType.AGED), StatePredicate.builder().vinegar(false).minFerments(1).distills(0).minMaturity(8))
+                .add(DrinkType.WINE.withVariant(DrinkType.SLIGHTLY_AGED), StatePredicate.builder().vinegar(false).minFerments(1).distills(0).minMaturity(4))
+                .matured(DrinkType.WINE.withVariant(DrinkType.YOUNG))
+                .distilled(DrinkType.BRANDY));
         alcRedGrapes.addName(modBase + "drinkWine", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcRedGrapes.setColor(0xee3f0822);
         alcRedGrapes.setDistilledColor(0x993f0822);
@@ -428,6 +467,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcRedGrapes);
 
         alcRice = new FluidAlcohol("psc_rice", 2, 0.25, 1.7, 0.1, PSConfig.alcInfoRice);
+        alcRice.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.WINE.withVariant(DrinkType.YOUNG))
+                .matured(DrinkType.WINE)
+                .distilled(DrinkType.BRANDY));
         alcRice.addName(modBase + "drinkRiceWine", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcRice.setColor(0xeecac4b2);
         alcRice.setMatureColor(0x88D6BC90);
@@ -437,6 +482,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcRice);
 
         alcHoney = new FluidAlcohol("psc_honey", 2, 0.35, 1.7, 0.1, PSConfig.alcInfoHoney);
+        alcHoney.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.MEAD.withVariant(DrinkType.YOUNG))
+                .matured(DrinkType.MEAD)
+                .distilled(DrinkType.BRANDY));
         alcHoney.addName(modBase + "drinkMead", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcHoney.setColor(0xbbe9ae3b);
         alcHoney.setDistilledColor(0x99e9ae3b);
@@ -446,6 +497,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcHoney);
 
         alcJuniper = new FluidAlcohol("psc_juniper", 2, 0.4, 1.7, 0.1, PSConfig.alcInfoJuniper);
+        alcJuniper.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.WASH.withVariant(DrinkType.YOUNG))
+                .matured(DrinkType.WASH)
+                .distilled(DrinkType.GIN));
         alcJuniper.addName(modBase + "drinkJenever", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcJuniper.setColor(0xcc704E21);
         alcJuniper.addIcon(new IntegerRange(-1, -1), new IntegerRange(0, 3), new IntegerRange(2, -1), modBase + "clear_still", modBase + "clear_flow");
@@ -454,6 +511,13 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcJuniper);
 
         alcSugarCane = new FluidAlcohol("psc_sugar_cane", 2, 0.35, 1.7, 0.1, PSConfig.alcInfoSugarCane);
+        alcSugarCane.setDrinkTypes(DrinkTypes.builder(DrinkType.WORT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.BASI.withVariant(DrinkType.YOUNG))
+                .matured(DrinkType.BASI)
+                .distilled(DrinkType.RUM.withVariant(DrinkType.YOUNG))
+                .matureDistilled(DrinkType.RUM));
         alcSugarCane.addName(modBase + "drinkRum", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcSugarCane.setColor(0xcc704E21);
         alcSugarCane.setStillIconName(modBase + "clear_still");
@@ -464,6 +528,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcSugarCane);
 
         alcApple = new FluidAlcohol("psc_apple", 2, 0.35, 1.7, 0.1, PSConfig.alcInfoApple);
+        alcApple.setDrinkTypes(DrinkTypes.builder(DrinkType.CIDER.withVariant(DrinkType.SWEET))
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.CIDER.withVariant(DrinkType.HALF_SWEET))
+                .secondFerment(DrinkType.CIDER.withVariant(DrinkType.HARD))
+                .matured(DrinkType.CIDER)
+                .distilled(DrinkType.BRANDY));
         alcApple.addName(modBase + "drinkApple", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcApple.setColor(0x99EDC13B);
         alcApple.setDistilledColor(0x66EDC13B);
@@ -473,6 +543,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcApple);
 
         alcPineapple = new FluidAlcohol("psc_pineapple", 2, 0.35, 1.7, 0.1, PSConfig.alcInfoPineapple);
+        alcPineapple.setDrinkTypes(DrinkTypes.builder(DrinkType.JUICE)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.WINE.withVariant(DrinkType.YOUNG))
+                .matured(DrinkType.WINE)
+                .distilled(DrinkType.BRANDY));
         alcPineapple.addName(modBase + "drinkPineapple", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcPineapple.setColor(0x99EDC13B);
         alcPineapple.setDistilledColor(0x66EDC13B);
@@ -482,6 +558,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcPineapple);
 
         alcBanana = new FluidAlcohol("psc_banana", 2, 0.35, 1.7, 0.1, PSConfig.alcInfoBanana);
+        alcBanana.setDrinkTypes(DrinkTypes.builder(DrinkType.JUICE)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.BEER)
+                .matured(DrinkType.BEER.withVariant(DrinkType.AGED))
+                .distilled(DrinkType.BRANDY));
         alcBanana.addName(modBase + "drinkBanana", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcBanana.setColor(0xbbe9ae3b);
         alcBanana.setDistilledColor(0x99e9ae3b);
@@ -491,6 +573,12 @@ public class PSRegistryHandler
         FluidRegistry.registerFluid(alcBanana);
 
         alcMilk = new FluidAlcohol("psc_milk", 2, 0.35, 1.7, 0.1, PSConfig.alcInfoMilk);
+        alcMilk.setDrinkTypes(DrinkTypes.builder(DrinkType.ROOT)
+                .vinegar(DrinkType.VINEGAR)
+                .firstFerment(DrinkType.HALF_WASH)
+                .secondFerment(DrinkType.BLAAND)
+                .matured(DrinkType.BLAAND.withVariant(DrinkType.AGED))
+                .distilled(DrinkType.ARKHI));
         alcMilk.addName(modBase + "drinkMilk", new IntegerRange(0, -1), new IntegerRange(0, -1));
         alcMilk.setColor(0xeecac4b2);
         alcMilk.setColor(0x77cac4b2);

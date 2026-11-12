@@ -13,6 +13,7 @@ import ivorius.psychedelicraft.client.rendering.SmoothCameraHelper;
 import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
+import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.fluids.FluidWithIconSymbolRegistering;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundHandler;
@@ -24,8 +25,11 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.IFluidContainerItem;
 
 /** Registered only through the physical client proxy. */
 public final class ClientEventHandler {
@@ -109,6 +113,18 @@ public final class ClientEventHandler {
                     SmoothCameraHelper.instance.update(mc.gameSettings.mouseSensitivity, DrugEffectInterpreter.getSmoothVision(drugProperties));
                 }
             }
+        }
+    }
+
+    @SubscribeEvent
+    public void onItemTooltip(ItemTooltipEvent event)
+    {
+        // Drink names no longer carry the counts, so every container lists them.
+        if (event.itemStack != null && event.itemStack.getItem() instanceof IFluidContainerItem)
+        {
+            FluidStack fluidStack = ((IFluidContainerItem) event.itemStack.getItem()).getFluid(event.itemStack);
+            if (fluidStack != null && fluidStack.getFluid() instanceof FluidAlcohol)
+                ((FluidAlcohol) fluidStack.getFluid()).addTooltip(fluidStack, event.toolTip);
         }
     }
 

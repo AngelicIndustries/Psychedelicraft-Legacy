@@ -8,11 +8,13 @@ import ivorius.psychedelicraft.client.rendering.MCColorHelper;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluence;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.fluids.FluidStack;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,6 +23,9 @@ import java.util.List;
  */
 public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDistillable
 {
+    public static final int MAX_DISTILLATION = 16;
+    public static final int MAX_MATURATION = 16;
+
     public int fermentationSteps;
 
     public double fermentationAlcohol;
@@ -34,6 +39,8 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
     public final List<NamedAlcohol> names = new ArrayList<>();
     public final List<AlcoholIcon> alcIcons = new ArrayList<>();
+
+    private DrinkTypes drinkTypes = DrinkTypes.builder(DrinkType.ROOT);
 
     public FluidAlcohol(String fluidName, int fermentationSteps, double fermentationAlcohol, double distillationAlcohol, double maturationAlcohol, TickInfo tickInfo)
     {
@@ -51,6 +58,38 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
         setStillIconName(Psychedelicraft.modBase + "slurry_still");
         setFlowingIconName(Psychedelicraft.modBase + "slurry_flow");
+    }
+
+    public void setDrinkTypes(DrinkTypes drinkTypes)
+    {
+        this.drinkTypes = drinkTypes;
+    }
+
+    public DrinkTypes getDrinkTypes()
+    {
+        return drinkTypes;
+    }
+
+    public DrinkType getDrinkType(FluidStack stack)
+    {
+        return drinkTypes.find(getFermentation(stack), getDistillation(stack), getMaturation(stack), isVinegar(stack));
+    }
+
+    /** A stack in the given state. */
+    public FluidStack stateStack(int amount, int fermentation, int distillation, int maturation, boolean vinegar)
+    {
+        FluidStack fluidStack = new FluidStack(this, amount);
+        setFermentation(fluidStack, fermentation);
+        setDistillation(fluidStack, distillation);
+        setMaturation(fluidStack, maturation);
+        setIsVinegar(fluidStack, vinegar);
+        return fluidStack;
+    }
+
+    /** The earliest state a drink name covers, reached the way the machines would reach it. */
+    public FluidStack earliestStack(int amount, StatePredicate state)
+    {
+        return stateStack(amount, state.earliestFermentation(fermentationSteps), state.minDistillation, state.minMaturation, state.isVinegar());
     }
 
     public void addName(String iconName, IntegerRange maturationRange, IntegerRange distillationRange)
@@ -129,15 +168,46 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     {
         super.getDrugInfluencesPerLiter(fluidStack, list);
 
+        double alcohol = getAlcoholContent(fluidStack);
+        if (alcohol > 0)
+            list.add(new DrugInfluence("Alcohol", 20, 0.003, 0.002, alcohol));
+    }
+
+    /** Vinegar has none left. */
+    public double getAlcoholContent(FluidStack fluidStack)
+    {
+        if (isVinegar(fluidStack) || getDrinkType(fluidStack).isVinegar())
+            return 0;
+
         int fermentation = getFermentation(fluidStack);
         int distillation = getDistillation(fluidStack);
         int maturation = getMaturation(fluidStack);
 
-        double alcohol = (double) fermentation / (double) fermentationSteps * fermentationAlcohol
+        return (double) fermentation / (double) fermentationSteps * fermentationAlcohol
                 + distillationAlcohol * (1.0 - 1.0 / (1.0 + (double) distillation))
                 + maturationAlcohol * (1.0 - 1.0 / (1.0 + (double) maturation * 0.2));
+    }
 
-        list.add(new DrugInfluence("Alcohol", 20, 0.003, 0.002, alcohol));
+    public void addTooltip(FluidStack fluidStack, List<String> tooltip)
+    {
+        int distillation = getDistillation(fluidStack);
+        int fermentation = getFermentation(fluidStack);
+        int maturation = getMaturation(fluidStack);
+
+        if (distillation > 0)
+            tooltip.add(EnumChatFormatting.GRAY + StatCollector.translateToLocalFormatted("psychedelicraft.alcohol.distillations", distillation));
+        if (fermentation > 0)
+            tooltip.add(EnumChatFormatting.GRAY + StatCollector.translateToLocalFormatted("psychedelicraft.alcohol.fermentations", fermentation));
+        if (maturation > 0)
+            tooltip.add(EnumChatFormatting.GRAY + StatCollector.translateToLocalFormatted("psychedelicraft.alcohol.maturations", maturation,
+                    StatCollector.translateToLocal("psychedelicraft.alcohol.maturity." + maturity(maturation))));
+        tooltip.add(EnumChatFormatting.GRAY + StatCollector.translateToLocalFormatted("psychedelicraft.alcohol.potency",
+                new DecimalFormat("0.##").format(getAlcoholContent(fluidStack))));
+    }
+
+    private static String maturity(int maturation)
+    {
+        return maturation < 4 ? "young" : maturation < 8 ? "aged" : maturation < 12 ? "mature" : "very_mature";
     }
 
     @Override
@@ -151,11 +221,9 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
         if (listType.equals(DrinkableFluid.SUBTYPE) || listType.equals(FluidFermentable.SUBTYPE_CLOSED))
         {
-            for (int maturation = 0; maturation <= 1; maturation++)
-                list.add(fermentedFluidStack(1, 0, maturation));
-
-            for (int maturationW = 0; maturationW <= 2; maturationW++)
-                list.add(fermentedFluidStack(1, 2, maturationW * 7));
+            // One of each named drink.
+            for (DrinkTypes.Variant variant : drinkTypes.variants())
+                list.add(earliestStack(1, variant.predicate));
         }
 
         if (listType.equals(ExplodingFluid.SUBTYPE))
@@ -168,10 +236,18 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public int fermentationTime(FluidStack stack, boolean openContainer)
     {
-        if (getFermentation(stack) < fermentationSteps)
-            return openContainer ? tickInfo.ticksPerFermentation : UNFERMENTABLE;
-        else
-            return openContainer ? tickInfo.ticksUntilAcetification : tickInfo.ticksPerMaturation;
+        int fermentation = getFermentation(stack);
+
+        if (openContainer)
+        {
+            if (fermentation < fermentationSteps)
+                return tickInfo.ticksPerFermentation;
+            // Left in the open once fully fermented, it turns to vinegar.
+            return isVinegar(stack) ? UNFERMENTABLE : tickInfo.ticksUntilAcetification;
+        }
+
+        // Closed containers age anything that fermented at least once.
+        return fermentation > 0 && getMaturation(stack) < MAX_MATURATION ? tickInfo.ticksPerMaturation : UNFERMENTABLE;
     }
 
     @Override
@@ -187,7 +263,7 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
                 setIsVinegar(stack, true);
         }
         else
-            setMaturation(stack, getMaturation(stack) + 1);
+            setMaturation(stack, Math.min(getMaturation(stack) + 1, MAX_MATURATION));
 
         return null;
     }
@@ -195,12 +271,8 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public int distillationTime(FluidStack stack)
     {
-        int fermentation = getFermentation(stack);
-        int maturation = getMaturation(stack);
-
-        if (fermentation < fermentationSteps)
-            return UNDISTILLABLE;
-        else if (maturation == 0)
+        // Anything fermented at least once and not aged yet.
+        if (getFermentation(stack) > 0 && getMaturation(stack) == 0 && getDistillation(stack) < MAX_DISTILLATION)
             return tickInfo.ticksPerDistillation;
 
         return UNDISTILLABLE;
@@ -209,9 +281,7 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public FluidStack distillStep(FluidStack stack)
     {
-        int fermentation = getFermentation(stack);
-
-        if (fermentation < fermentationSteps)
+        if (distillationTime(stack) == UNDISTILLABLE)
             return null;
         else
         {
@@ -239,7 +309,7 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
     public int getDistillation(FluidStack stack)
     {
-        return stack.tag != null ? Math.max(stack.tag.getInteger("distillation"), 0) : 0;
+        return stack.tag != null ? MathHelper.clamp_int(stack.tag.getInteger("distillation"), 0, MAX_DISTILLATION) : 0;
     }
 
     public void setDistillation(FluidStack stack, int distillation)
@@ -250,7 +320,7 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
     public int getMaturation(FluidStack stack)
     {
-        return stack.tag != null ? Math.max(stack.tag.getInteger("maturation"), 0) : 0;
+        return stack.tag != null ? MathHelper.clamp_int(stack.tag.getInteger("maturation"), 0, MAX_MATURATION) : 0;
     }
 
     public void setMaturation(FluidStack stack, int maturation)
@@ -273,31 +343,7 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public String getLocalizedName(FluidStack stack)
     {
-        String baseName = this.getUnlocalizedName(stack);
-
-        if (isVinegar(stack))
-            return StatCollector.translateToLocalFormatted(String.format("%s.vinegar", baseName));
-
-        int fermentation = this.getFermentation(stack);
-        int distillation = this.getDistillation(stack);
-        int maturation = this.getMaturation(stack);
-
-        if (distillation == 0)
-        {
-            if (maturation > 0)
-                return StatCollector.translateToLocalFormatted(String.format("%s.mature", baseName), maturation);
-            else if (fermentation > 0)
-                return StatCollector.translateToLocalFormatted(String.format("%s.ferment.%d", baseName, fermentation));
-            else
-                return StatCollector.translateToLocalFormatted(baseName);
-        }
-        else
-        {
-            if (maturation > 0)
-                return StatCollector.translateToLocalFormatted(String.format("%s.dmature", baseName), maturation, distillation);
-            else
-                return StatCollector.translateToLocalFormatted(String.format("%s.distill", baseName), distillation);
-        }
+        return getDrinkType(stack).getLocalizedName(StatCollector.translateToLocal(getUnlocalizedName() + ".ingredient"));
     }
 
     @Override
@@ -390,9 +436,15 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
         public boolean matches(int fermentation, int maxFermentation, int distillation, int maturation)
         {
-            return (fermentationRange.getMin() < 0 ? fermentation >= maxFermentation : rangeContains(fermentationRange, fermentation))
+            return (fermentationRange.getMin() < 0 ? isFinished(fermentation, maxFermentation, distillation, maturation) : rangeContains(fermentationRange, fermentation))
                     && rangeContains(distillationRange, distillation)
                     && rangeContains(maturationRange, maturation);
+        }
+
+        /** Fully fermented, or aged or distilled after any fermentation. */
+        private static boolean isFinished(int fermentation, int maxFermentation, int distillation, int maturation)
+        {
+            return fermentation >= maxFermentation || (fermentation > 0 && (distillation > 0 || maturation > 0));
         }
 
         private static boolean rangeContains(IntegerRange range, int value)

@@ -23,6 +23,8 @@ Farming, brewing and psychedelic effects for Minecraft 1.7.10, maintained by Ang
 * NEI support for crafting, drying, fermentation, maturation, distillation, pouring and bottling (optional).
 * World deformation, hallucinations and configurable visual and audio effects.
 
+Drink names and brewing rules follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).
+
 Based on [DrugsNotIncluded's continuation](https://github.com/DrugsNotIncluded/Psychedelicraft-Legacy). Angelica integration is under development. Replaces other Psychedelicraft jars; the mod ID remains `psychedelicraft`.
 
 ## Dependencies

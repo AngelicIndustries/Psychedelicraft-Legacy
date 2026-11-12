@@ -55,16 +55,12 @@ public final class FluidProcesses
             FluidAlcohol alcohol = (FluidAlcohol) source.getFluid();
             if (process == Process.DISTILLATION)
             {
-                if (alcohol.getDistillation(source) == Integer.MAX_VALUE)
-                    return null;
                 ticks = alcohol.distillationTime(source);
                 if (ticks < 0) return null;
                 residue = alcohol.distillStep(output);
             }
             else
             {
-                if (process == Process.MATURATION && alcohol.getMaturation(source) == Integer.MAX_VALUE)
-                    return null;
                 boolean open = process == Process.FERMENTATION;
                 ticks = alcohol.fermentationTime(source, open);
                 if (ticks < 0) return null;
@@ -109,8 +105,6 @@ public final class FluidProcesses
             alcohol.setIsVinegar(input, false);
         else
         {
-            // Liquid already distilled or aged went through fermentation before that, not after.
-            if (alcohol.getDistillation(target) > 0 || alcohol.getMaturation(target) > 0) return null;
             int fermentation = alcohol.getFermentation(target);
             if (fermentation == 0) return null;
             alcohol.setFermentation(input, fermentation - 1);
