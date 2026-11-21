@@ -43,6 +43,7 @@ public class NEIPsychedelicraftConfig implements IConfigureNEI
     public void configsLoaded(NEIConfigsLoadedEvent event)
     {
         DrinkRecipeHandler.install();
+        FilledContainerShapedHandler.install();
         // The initial handler-info event runs before NEI discovers plugins.
         handlerInfo(new NEIRegisterHandlerInfosEvent());
     }

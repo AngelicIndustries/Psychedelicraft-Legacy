@@ -12,7 +12,6 @@ import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
@@ -23,6 +22,9 @@ import java.util.List;
 
 public class DrinkRecipeHandler extends ShapelessRecipeHandler
 {
+    /** NEI only lists every recipe for its own class, so those come from a stock handler. */
+    private ShapelessRecipeHandler stock;
+
     /** Extend the existing shapeless category after all NEI plugins have registered their handlers. */
     public static void install()
     {
@@ -37,6 +39,14 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
         for (int i = 0; i < handlers.size(); i++)
             if (handlers.get(i).getClass() == ShapelessRecipeHandler.class)
                 handlers.set(i, replacement);
+    }
+
+    @Override
+    public void onUpdate()
+    {
+        super.onUpdate();
+        // The stock handler's recipes cycle their ingredients on its ticks.
+        if (stock != null) stock.onUpdate();
     }
 
     @Override
@@ -102,9 +112,9 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
         if ("crafting".equals(outputId) || "crafting2x2".equals(outputId))
         {
             // Delegate to an actual stock instance: NEI guards these paths with getClass() checks.
-            ShapelessRecipeHandler vanilla = new ShapelessRecipeHandler();
-            vanilla.loadCraftingRecipes(outputId, results);
-            arecipes.addAll(vanilla.arecipes);
+            stock = new ShapelessRecipeHandler();
+            stock.loadCraftingRecipes(outputId, results);
+            arecipes.addAll(stock.arecipes);
             for (DrinkRecipe recipe : recipes(null))
                 if (!"crafting2x2".equals(outputId) || recipe.ingredients.size() <= 4) arecipes.add(recipe);
             for (RecipeConvertFluidContainer recipe : conversions())
@@ -116,9 +126,8 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
     @Override
     public void loadCraftingRecipes(ItemStack result)
     {
-        ShapelessRecipeHandler vanilla = new ShapelessRecipeHandler();
-        vanilla.loadCraftingRecipes(result);
-        arecipes.addAll(vanilla.arecipes);
+        super.loadCraftingRecipes(result);
+        FilledContainerShapedHandler.keepSameContents(result, arecipes);
         if (!StackInfo.isFluidDisplayItem(result))
             for (RecipeConvertFluidContainer recipe : conversions())
                 if (recipe.getRecipeOutput().getItem() == result.getItem()
@@ -135,9 +144,7 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
     @Override
     public void loadUsageRecipes(ItemStack ingredient)
     {
-        ShapelessRecipeHandler vanilla = new ShapelessRecipeHandler();
-        vanilla.loadUsageRecipes(ingredient);
-        arecipes.addAll(vanilla.arecipes);
+        super.loadUsageRecipes(ingredient);
         for (DrinkRecipe recipe : recipes(ingredient))
         {
             // RecipeFillDrink ignores ingredient NBT, but the displayed holder is empty.
@@ -247,7 +254,7 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
     }
 
     /** Volume is not identity. Missing alcohol tags mean zero, but unrelated NBT still matters. */
-    private static boolean sameState(FluidStack first, FluidStack second)
+    static boolean sameState(FluidStack first, FluidStack second)
     {
         if (first == null || second == null || first.getFluid() != second.getFluid()) return false;
         return normalized(first).isFluidEqual(normalized(second));

@@ -2,8 +2,10 @@ package ivorius.psychedelicraft.nei;
 
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.recipe.GuiRecipe;
+import codechicken.nei.recipe.IUsageHandler;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
 import java.awt.Point;
@@ -50,6 +52,16 @@ public abstract class PsycheRecipeHandler extends TemplateRecipeHandler
     protected static String text(String key, Object... args)
     {
         return StatCollector.translateToLocalFormatted(key, args);
+    }
+
+    /** A machine with liquid in it is looked up for that liquid, not as the tab's catalyst, which shows every recipe. */
+    @Override
+    public IUsageHandler getUsageAndCatalystHandler(String inputId, Object... ingredients)
+    {
+        if ("item".equals(inputId) && ingredients.length > 0 && ingredients[0] instanceof ItemStack
+                && FilledContainerShapedHandler.contents((ItemStack) ingredients[0]) != null)
+            return getUsageHandler(inputId, ingredients);
+        return super.getUsageAndCatalystHandler(inputId, ingredients);
     }
 
     /** Whether the mouse is over the given part of the recipe. */
