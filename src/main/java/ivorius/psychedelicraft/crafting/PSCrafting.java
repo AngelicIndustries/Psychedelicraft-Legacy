@@ -175,6 +175,6 @@ public class PSCrafting
         System.arraycopy(ingredients, 0, ing, 1, ingredients.length);
         ing[0] = new ItemStack(itemMashTub);
 
-        addShapelessRecipe(mashTubStack, ing);
+        GameRegistry.addRecipe(new RecipeMashTub(mashTubStack, ing));
     }
 }

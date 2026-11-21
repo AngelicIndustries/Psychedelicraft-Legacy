@@ -8,10 +8,12 @@ import codechicken.nei.recipe.ShapelessRecipeHandler;
 import codechicken.nei.recipe.StackInfo;
 import ivorius.psychedelicraft.crafting.RecipeConvertFluidContainer;
 import ivorius.psychedelicraft.crafting.RecipeFillDrink;
+import ivorius.psychedelicraft.crafting.RecipeMashTub;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
@@ -145,6 +147,9 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
     public void loadUsageRecipes(ItemStack ingredient)
     {
         super.loadUsageRecipes(ingredient);
+        // Vat recipes take an empty vat, but NEI matches ingredients without their NBT.
+        if (ingredient.getItem() == PSItems.itemMashTub && FilledContainerShapedHandler.contents(ingredient) != null)
+            arecipes.removeIf(recipe -> needsEmptyVat(recipe.getResult().item));
         for (DrinkRecipe recipe : recipes(ingredient))
         {
             // RecipeFillDrink ignores ingredient NBT, but the displayed holder is empty.
@@ -251,6 +256,14 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
             super(ingredients(recipe, empty), filled.copy());
             amount = recipe.getFluidOutput().amount;
         }
+    }
+
+    private static boolean needsEmptyVat(ItemStack result)
+    {
+        for (Object recipe : CraftingManager.getInstance().getRecipeList())
+            if (recipe instanceof RecipeMashTub && ItemStack.areItemStacksEqual(((RecipeMashTub) recipe).getRecipeOutput(), result))
+                return true;
+        return false;
     }
 
     /** Volume is not identity. Missing alcohol tags mean zero, but unrelated NBT still matters. */
