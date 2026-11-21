@@ -6,6 +6,7 @@
 package ivorius.psychedelicraft;
 
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
 import cpw.mods.fml.common.SidedProxy;
@@ -145,6 +146,10 @@ public class Psychedelicraft
         PSCrafting.initialize();
         PSAchievementList.init();
         PSWorldGen.initWorldGen();
+
+        // Optional WAILA tooltips for the machines. WAILA reads its IMC messages after init.
+        if (Loader.isModLoaded("Waila"))
+            FMLInterModComms.sendMessage("Waila", "register", "ivorius.psychedelicraft.mods.WailaPsychedelicraft.register");
 
         PSConfig.loadConfig(null); // Reload based on new config stuff, like DrugFactories
         if (config.hasChanged())

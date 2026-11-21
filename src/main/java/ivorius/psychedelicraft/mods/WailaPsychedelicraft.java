@@ -1,0 +1,212 @@
+package ivorius.psychedelicraft.mods;
+
+import cpw.mods.fml.common.Loader;
+import ivorius.ivtoolkit.blocks.IvTileEntityMultiBlock;
+import ivorius.psychedelicraft.blocks.*;
+import ivorius.psychedelicraft.client.TimeText;
+import ivorius.psychedelicraft.config.PSConfig;
+import ivorius.psychedelicraft.fluids.FluidAlcohol;
+import ivorius.psychedelicraft.fluids.FluidDistillable;
+import ivorius.psychedelicraft.fluids.FluidFermentable;
+import ivorius.psychedelicraft.fluids.FluidSlurry;
+import mcp.mobius.waila.api.IWailaConfigHandler;
+import mcp.mobius.waila.api.IWailaDataAccessor;
+import mcp.mobius.waila.api.IWailaDataProvider;
+import mcp.mobius.waila.api.IWailaRegistrar;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
+
+import java.util.List;
+
+/**
+ * WAILA tooltips for the wooden vat, barrel, distillery, flask and drying table: what they hold and how far along their
+ * work is. The server works the numbers out, since the client doesn't know the machines' timers. Registered by an IMC
+ * message, so the mod runs without WAILA.
+ */
+public class WailaPsychedelicraft implements IWailaDataProvider
+{
+    private static final String TAG = "Psychedelicraft";
+
+    public static void register(IWailaRegistrar registrar)
+    {
+        WailaPsychedelicraft provider = new WailaPsychedelicraft();
+        for (Class<?> block : new Class<?>[]{BlockMashTub.class, BlockBarrel.class, BlockDistillery.class, BlockFlask.class, BlockDryingTable.class})
+        {
+            registrar.registerBodyProvider(provider, block);
+            registrar.registerNBTProvider(provider, block);
+        }
+    }
+
+    @Override
+    public NBTTagCompound getNBTData(EntityPlayerMP player, TileEntity tileEntity, NBTTagCompound tag, World world, int x, int y, int z)
+    {
+        // Any part of a wooden vat stands for the whole vat.
+        if (tileEntity instanceof IvTileEntityMultiBlock)
+            tileEntity = ((IvTileEntityMultiBlock) tileEntity).getTotalParent();
+        NBTTagCompound info = new NBTTagCompound();
+        if (tileEntity instanceof TileEntityDryingTable)
+            dryingTable((TileEntityDryingTable) tileEntity, info);
+        else if (tileEntity instanceof IFluidHandler)
+            fluidMachine(tileEntity, info);
+        tag.setTag(TAG, info);
+        return tag;
+    }
+
+    private static void dryingTable(TileEntityDryingTable table, NBTTagCompound info)
+    {
+        if (table.plannedResult == null)
+            return;
+        int duration = table.getWorldObj().getBlock(table.xCoord, table.yCoord, table.zCoord) == PSBlocks.dryingTableIron
+                ? PSConfig.ironDryingTableTickDuration : PSConfig.dryingTableTickDuration;
+        info.setTag("Result", table.plannedResult.writeToNBT(new NBTTagCompound()));
+        info.setFloat("Progress", table.dryingProgress);
+        info.setFloat("Heat", table.heatRatio);
+        info.setInteger("Duration", duration);
+    }
+
+    private static void fluidMachine(TileEntity machine, NBTTagCompound info)
+    {
+        FluidTankInfo[] tanks = ((IFluidHandler) machine).getTankInfo(ForgeDirection.UNKNOWN);
+        if (tanks == null || tanks.length == 0)
+            return;
+        FluidStack fluid = tanks[0].fluid;
+        info.setInteger("Capacity", tanks[0].capacity);
+        if (machine instanceof TileEntityMashTub && ((TileEntityMashTub) machine).solidContents != null)
+            info.setTag("Solid", ((TileEntityMashTub) machine).solidContents.writeToNBT(new NBTTagCompound()));
+        if (fluid == null || fluid.amount <= 0)
+            return;
+        info.setTag("Fluid", fluid.writeToNBT(new NBTTagCompound()));
+
+        if (machine instanceof TileEntityMashTub && fluid.getFluid() instanceof FluidFermentable)
+        {
+            String process = fluid.getFluid() instanceof FluidSlurry ? "harden"
+                    : fluid.getFluid() instanceof FluidAlcohol && isFermented(fluid) ? "acetify" : "ferment";
+            process(info, process, ((TileEntityMashTub) machine).timeFermented, ((FluidFermentable) fluid.getFluid()).fermentationTime(fluid, true));
+        }
+        else if (machine instanceof TileEntityBarrel && fluid.getFluid() instanceof FluidFermentable)
+        {
+            int time = ((FluidFermentable) fluid.getFluid()).fermentationTime(fluid, false);
+            if (time < 0 && fluid.getFluid() instanceof FluidAlcohol && ((FluidAlcohol) fluid.getFluid()).getFermentation(fluid) == 0)
+                info.setString("Blocked", "unfermented");
+            else
+                process(info, "mature", ((TileEntityBarrel) machine).timeFermented, time);
+        }
+        else if (machine instanceof TileEntityDistillery && fluid.getFluid() instanceof FluidDistillable)
+        {
+            TileEntityDistillery distillery = (TileEntityDistillery) machine;
+            int time = ((FluidDistillable) fluid.getFluid()).distillationTime(fluid);
+            IFluidHandler destination = distillery.getDestinationFluidHandler();
+            if (time < 0)
+                info.setString("Blocked", "cantDistill");
+            else if (destination == null)
+                info.setString("Blocked", "noTank");
+            else
+                process(info, "distill", distillery.timeDistilled, time);
+        }
+    }
+
+    private static boolean isFermented(FluidStack fluid)
+    {
+        FluidAlcohol alcohol = (FluidAlcohol) fluid.getFluid();
+        return alcohol.getFermentation(fluid) >= alcohol.fermentationSteps;
+    }
+
+    /** Leaves the process out when the liquid has nothing more to do here. */
+    private static void process(NBTTagCompound info, String process, int done, int total)
+    {
+        if (total < 0)
+            return;
+        info.setString("Process", process);
+        info.setInteger("Done", Math.min(done, total));
+        info.setInteger("Total", total);
+    }
+
+    @Override
+    public List<String> getWailaBody(ItemStack stack, List<String> tooltip, IWailaDataAccessor accessor, IWailaConfigHandler config)
+    {
+        NBTTagCompound info = accessor.getNBTData() == null ? null : accessor.getNBTData().getCompoundTag(TAG);
+        if (info == null)
+            return tooltip;
+
+        if (info.hasKey("Result"))
+        {
+            ItemStack result = ItemStack.loadItemStackFromNBT(info.getCompoundTag("Result"));
+            float progress = info.getFloat("Progress"), heat = info.getFloat("Heat");
+            if (result != null)
+                tooltip.add(text("waila.psychedelicraft.makes", result.getDisplayName()));
+            tooltip.add(heat > 0
+                    ? text("waila.psychedelicraft.drying", percent(progress), TimeText.duration((int) ((1.0f - progress) * info.getInteger("Duration") / heat)))
+                    : text("waila.psychedelicraft.dryingCold", percent(progress)));
+            tooltip.add(text("waila.psychedelicraft.heat", percent(heat)));
+            return tooltip;
+        }
+
+        if (info.hasKey("Solid"))
+        {
+            ItemStack solid = ItemStack.loadItemStackFromNBT(info.getCompoundTag("Solid"));
+            if (solid != null)
+                tooltip.add(text("waila.psychedelicraft.holds", solid.stackSize + " " + solid.getDisplayName()));
+        }
+
+        FluidStack fluid = info.hasKey("Fluid") ? FluidStack.loadFluidStackFromNBT(info.getCompoundTag("Fluid")) : null;
+        if (fluid == null)
+        {
+            if (info.hasKey("Capacity") && !info.hasKey("Solid"))
+                tooltip.add(text("waila.psychedelicraft.empty"));
+            return tooltip;
+        }
+        // WAILA Plugins already shows a bar with the drink and amount for anything with a tank.
+        if (!Loader.isModLoaded("wailaplugins"))
+            tooltip.add(fluid.getLocalizedName() + EnumChatFormatting.GRAY + " " + text("waila.psychedelicraft.amount",
+                    String.format("%,d", fluid.amount), String.format("%,d", info.getInteger("Capacity"))));
+        if (fluid.getFluid() instanceof FluidAlcohol)
+            ((FluidAlcohol) fluid.getFluid()).addTooltip(fluid, tooltip);
+
+        if (info.hasKey("Process"))
+        {
+            int done = info.getInteger("Done"), total = Math.max(1, info.getInteger("Total"));
+            tooltip.add(text("waila.psychedelicraft.process", text("waila.psychedelicraft." + info.getString("Process")),
+                    percent((float) done / total), TimeText.duration(total - done)));
+        }
+        if (info.hasKey("Blocked"))
+            tooltip.add(EnumChatFormatting.RED + text("waila.psychedelicraft." + info.getString("Blocked")));
+        return tooltip;
+    }
+
+    private static String percent(float share)
+    {
+        return Math.round(Math.max(0.0f, Math.min(1.0f, share)) * 100) + "%";
+    }
+
+    private static String text(String key, Object... args)
+    {
+        return StatCollector.translateToLocalFormatted(key, args);
+    }
+
+    @Override
+    public ItemStack getWailaStack(IWailaDataAccessor accessor, IWailaConfigHandler config)
+    {
+        return null;
+    }
+
+    @Override
+    public List<String> getWailaHead(ItemStack stack, List<String> tooltip, IWailaDataAccessor accessor, IWailaConfigHandler config)
+    {
+        return tooltip;
+    }
+
+    @Override
+    public List<String> getWailaTail(ItemStack stack, List<String> tooltip, IWailaDataAccessor accessor, IWailaConfigHandler config)
+    {
+        return tooltip;
+    }
+}

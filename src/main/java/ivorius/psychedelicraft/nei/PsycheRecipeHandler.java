@@ -4,6 +4,7 @@ import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.IUsageHandler;
 import codechicken.nei.recipe.TemplateRecipeHandler;
+import ivorius.psychedelicraft.client.TimeText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
@@ -71,18 +72,9 @@ public abstract class PsycheRecipeHandler extends TemplateRecipeHandler
         return mouse.x >= x && mouse.x < x + width && mouse.y >= y && mouse.y < y + height;
     }
 
-    /** Ticks as seconds, minutes or hours. */
     protected static String duration(int ticks)
     {
-        int seconds = ticks / 20;
-        if (seconds < 60)
-            return text("nei.psychedelicraft.duration.seconds", seconds);
-        int minutes = seconds / 60;
-        if (minutes < 60)
-            return text("nei.psychedelicraft.duration.minutes", minutes);
-        return minutes % 60 == 0
-                ? text("nei.psychedelicraft.duration.hours", minutes / 60)
-                : text("nei.psychedelicraft.duration.hoursMinutes", minutes / 60, minutes % 60);
+        return TimeText.duration(ticks);
     }
 
     protected static void note(int y, String key, Object... args)
