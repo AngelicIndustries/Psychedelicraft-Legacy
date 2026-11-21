@@ -2,6 +2,7 @@ package ivorius.psychedelicraft.gui;
 
 import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.psychedelicraft.client.rendering.MCColorHelper;
+import ivorius.psychedelicraft.fluids.FluidSimple;
 import ivorius.psychedelicraft.fluids.TranslucentFluid;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -56,7 +57,7 @@ public class GuiFluid extends GuiContainer
 
         if (icon == null)
         {
-            MCColorHelper.setColor(containedFluid.getColor(containedFluidStack), containedFluid instanceof TranslucentFluid);
+            MCColorHelper.setColor(FluidSimple.liquidColor(containedFluidStack), containedFluid instanceof TranslucentFluid);
             texX0 = texX1 = texY0 = texY1 = 0.0f;
             GL11.glDisable(GL11.GL_TEXTURE_2D);
         }

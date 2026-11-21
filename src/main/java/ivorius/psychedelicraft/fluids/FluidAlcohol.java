@@ -390,9 +390,9 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     }
 
     @Override
-    public int getColor(FluidStack stack)
+    public int getLiquidColor(FluidStack stack)
     {
-        int slurryColor = getColor();
+        int slurryColor = super.getLiquidColor(stack);
         int matureColor = getMatureColor(stack);
         int clearColor = getDistilledColor(stack);
 

@@ -63,10 +63,27 @@ public class FluidSimple extends Fluid implements FluidWithIconSymbolRegistering
         this.stillIconName = stillIconName;
     }
 
+    /**
+     * Forge tints a fluid's texture with this, as WAILA's fluid bars and other mods' tanks do. These textures already
+     * have their colour, so a fluid with one stays untinted. The liquid's own colour is {@link #getLiquidColor}.
+     */
     @Override
     public int getColor()
     {
+        return stillIcon != null ? 0xffffffff : color;
+    }
+
+    /** The liquid's colour, for the white liquid drawn in cups and bottles and for liquids without a texture. */
+    public int getLiquidColor(FluidStack stack)
+    {
         return color;
+    }
+
+    /** The liquid colour of any fluid. Fluids from other mods follow Forge's colour. */
+    public static int liquidColor(FluidStack stack)
+    {
+        Fluid fluid = stack.getFluid();
+        return fluid instanceof FluidSimple ? ((FluidSimple) fluid).getLiquidColor(stack) : fluid.getColor(stack);
     }
 
     public void setColor(int color)

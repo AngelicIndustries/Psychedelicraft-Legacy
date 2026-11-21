@@ -62,7 +62,7 @@ public class FluidHelper
         FluidStack fluid = stack.getItem() instanceof IFluidContainerItem ? ((IFluidContainerItem) stack.getItem()).getFluid(stack) : null;
         if (fluid != null)
         {
-            return fluid.getFluid().getColor(fluid) | (fluid.getFluid() instanceof TranslucentFluid ? 0 : 0xff000000);
+            return FluidSimple.liquidColor(fluid) | (fluid.getFluid() instanceof TranslucentFluid ? 0 : 0xff000000);
         }
 
         return 0xffffffff;
