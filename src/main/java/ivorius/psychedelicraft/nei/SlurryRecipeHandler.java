@@ -2,6 +2,7 @@ package ivorius.psychedelicraft.nei;
 
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
+import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.StackInfo;
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.fluids.FluidSlurry;
@@ -12,11 +13,20 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
+import java.awt.Rectangle;
+import java.util.List;
+
 /** Slurry left in a wooden vat hardens into dirt. */
 public class SlurryRecipeHandler extends PsycheRecipeHandler
 {
     @Override
     protected String category() { return "slurry"; }
+
+    @Override
+    public void loadTransferRects()
+    {
+        transferRects.add(new RecipeTransferRect(new Rectangle(72, 24, 24, 16), getOverlayIdentifier()));
+    }
 
     @Override
     public void loadCraftingRecipes(String outputId, Object... results)
@@ -57,8 +67,15 @@ public class SlurryRecipeHandler extends PsycheRecipeHandler
     {
         GuiDraw.changeTexture("minecraft:textures/gui/container/furnace.png");
         drawProgressBar(72, 24, 176, 14, 24, 16, 40, 0);
-        note(48, "nei.psychedelicraft.slurry.time", duration(PSConfig.slurryHardeningTime));
-        note(62, "nei.psychedelicraft.slurry.note");
+        note(48, "nei.psychedelicraft.slurry.note");
+    }
+
+    @Override
+    public List<String> handleTooltip(GuiRecipe<?> gui, List<String> tooltip, int recipe)
+    {
+        if (mouseOver(gui, recipe, 72, 24, 24, 16))
+            tooltip.add(text("nei.psychedelicraft.slurry.time", duration(PSConfig.slurryHardeningTime)));
+        return super.handleTooltip(gui, tooltip, recipe);
     }
 
     private static FluidStack slurry()

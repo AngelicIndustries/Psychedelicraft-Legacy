@@ -4,32 +4,83 @@ import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.StackInfo;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import ivorius.psychedelicraft.gui.GuiFluid;
 import ivorius.psychedelicraft.items.PSItems;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
+import org.lwjgl.opengl.GL11;
 
+import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Filling a bottle or cup from what holds a drink: a right-click on a barrel taps it, and the wooden vat, flask and
- * distillery fill a container put in their slot.
+ * Moving drinks between a barrel, wooden vat, flask or distillery and a bottle or cup, drawn on the machine's own
+ * screen. A container in the slot fills while the button shows Fill and empties into the machine while it shows Drain.
+ * A barrel also fills a container right-clicked on it.
  */
 public class BottlingRecipeHandler extends PsycheRecipeHandler
 {
     @Override
     protected String category() { return "bottling"; }
 
+    /** The machine's screen fills the page, so the clickable category link is its icon. */
+    @Override
+    public void loadTransferRects()
+    {
+        transferRects.add(new RecipeTransferRect(new Rectangle(2, 2, 50, 30), getOverlayIdentifier()));
+    }
+
+    private enum Machine
+    {
+        BARREL("container_barrel"), VAT("container_woodenVat"), FLASK("container_fluid"), DISTILLERY("container_distillery");
+
+        private final String screen;
+
+        Machine(String screen)
+        {
+            this.screen = "psychedelicraft:textures/mod/" + screen + ".png";
+        }
+
+        private Item item()
+        {
+            switch (this)
+            {
+                case BARREL:
+                    return PSItems.itemBarrel;
+                case VAT:
+                    return PSItems.itemMashTub;
+                case FLASK:
+                    return PSItems.itemFlask;
+                default:
+                    return PSItems.itemDistillery;
+            }
+        }
+
+        private static Machine of(Item item)
+        {
+            for (Machine machine : values())
+                if (machine.item() == item)
+                    return machine;
+            return null;
+        }
+    }
+
     private static Item[] containers()
     {
         return new Item[]{PSItems.bottle, PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice};
     }
 
-    private static Item[] sources()
+    /** What empties into a machine: the drink containers, and a wooden vat, where juice and wort are made. */
+    private static List<Item> drainSources()
     {
-        return new Item[]{PSItems.itemBarrel, PSItems.itemMashTub, PSItems.itemFlask, PSItems.itemDistillery};
+        return Arrays.asList(PSItems.bottle, PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.itemMashTub);
     }
 
     private static boolean isContainer(Item item)
@@ -38,44 +89,85 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         return false;
     }
 
-    private static boolean isSource(Item item)
-    {
-        for (Item source : sources()) if (source == item) return true;
-        return false;
-    }
-
-    /** What the overview fills: plain coffee. */
+    /** What the overview moves: plain coffee. */
     private static FluidStack example()
     {
         return new FluidStack(PSFluids.coffee, 1);
     }
 
+    private static FluidStack contents(ItemStack stack)
+    {
+        return stack.getItem() instanceof IFluidContainerItem ? ((IFluidContainerItem) stack.getItem()).getFluid(stack) : null;
+    }
+
+    private static ItemStack empty(ItemStack stack)
+    {
+        return new ItemStack(stack.getItem(), 1, stack.getItemDamage());
+    }
+
     private static ItemStack filled(ItemStack empty, FluidStack fluid)
     {
-        ItemStack stack = empty.copy();
-        stack.stackSize = 1;
+        ItemStack stack = empty(empty);
         IFluidContainerItem container = (IFluidContainerItem) stack.getItem();
         return container.fill(stack, new FluidStack(fluid, container.getCapacity(stack)), true) > 0 ? stack : null;
     }
 
-    private void add(FluidStack fluid, ItemStack empty)
+    private static List<ItemStack> allContainers()
     {
-        ItemStack result = filled(empty, fluid);
-        if (result == null) return;
-        List<ItemStack> holders = new ArrayList<>();
-        for (Item source : sources())
+        List<ItemStack> empties = new ArrayList<>();
+        for (Item container : containers())
+            empties.add(new ItemStack(container));
+        return empties;
+    }
+
+    /** The machine fills each of the containers. */
+    private void addFill(Machine machine, FluidStack fluid, List<ItemStack> empties)
+    {
+        ItemStack source = filled(new ItemStack(machine.item()), fluid);
+        if (source == null) return;
+        List<ItemStack> usable = new ArrayList<>(), results = new ArrayList<>();
+        for (ItemStack empty : empties)
         {
-            ItemStack holder = filled(new ItemStack(source), fluid);
-            if (holder != null) holders.add(holder);
+            ItemStack result = filled(empty, fluid);
+            if (result == null) continue;
+            usable.add(empty);
+            results.add(result);
         }
-        if (!holders.isEmpty()) arecipes.add(new BottlingRecipe(holders, empty, result));
+        if (!usable.isEmpty()) arecipes.add(new BottlingRecipe(machine, false, source, usable, results));
+    }
+
+    /** Full containers empty into the machine, here {@code target} with its wood type. */
+    private void addDrain(Machine machine, FluidStack fluid, ItemStack target, List<Item> sources)
+    {
+        ItemStack result = filled(target, fluid);
+        if (result == null) return;
+        List<ItemStack> full = new ArrayList<>();
+        for (Item source : sources)
+        {
+            ItemStack stack = source == machine.item() ? null : filled(new ItemStack(source), fluid);
+            if (stack != null) full.add(stack);
+        }
+        if (!full.isEmpty()) arecipes.add(new BottlingRecipe(machine, true, empty(target), full, Collections.nCopies(full.size(), result)));
+    }
+
+    private void addFills(FluidStack fluid, List<ItemStack> empties)
+    {
+        for (Machine machine : Machine.values()) addFill(machine, fluid, empties);
+    }
+
+    private void addDrains(FluidStack fluid, List<Item> sources)
+    {
+        for (Machine machine : Machine.values()) addDrain(machine, fluid, new ItemStack(machine.item()), sources);
     }
 
     @Override
     public void loadCraftingRecipes(String outputId, Object... results)
     {
         if (getOverlayIdentifier().equals(outputId))
-            for (Item container : containers()) add(example(), new ItemStack(container));
+        {
+            addFills(example(), allContainers());
+            addDrains(example(), drainSources());
+        }
         else super.loadCraftingRecipes(outputId, results);
     }
 
@@ -84,10 +176,13 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     {
         FluidStack fluid = StackInfo.getFluid(result);
         if (fluid == null) return;
+        Machine machine = Machine.of(result.getItem());
         if (StackInfo.isFluidDisplayItem(result))
-            for (Item container : containers()) add(fluid, new ItemStack(container));
+            addFills(fluid, allContainers());
         else if (isContainer(result.getItem()))
-            add(fluid, new ItemStack(result.getItem(), 1, result.getItemDamage()));
+            addFills(fluid, Collections.singletonList(empty(result)));
+        else if (machine != null)
+            addDrain(machine, fluid, result, drainSources());
     }
 
     @Override
@@ -95,52 +190,110 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     {
         if (StackInfo.isFluidDisplayItem(ingredient)) return;
         if (!(ingredient.getItem() instanceof IFluidContainerItem)) return;
-        FluidStack fluid = ((IFluidContainerItem) ingredient.getItem()).getFluid(ingredient);
-        if (isSource(ingredient.getItem()) && fluid != null)
-            for (Item container : containers()) add(fluid, new ItemStack(container));
-        else if (isContainer(ingredient.getItem()) && fluid == null)
-            add(example(), new ItemStack(ingredient.getItem(), 1, ingredient.getItemDamage()));
+        FluidStack fluid = contents(ingredient);
+        Machine machine = Machine.of(ingredient.getItem());
+        if (fluid == null)
+        {
+            if (isContainer(ingredient.getItem()))
+                addFills(example(), Collections.singletonList(empty(ingredient)));
+            return;
+        }
+        if (machine != null)
+            addFill(machine, fluid, allContainers());
+        // A full container, or a vat of juice, empties into the machines.
+        if (isContainer(ingredient.getItem()) || machine == Machine.VAT)
+            addDrains(fluid, Collections.singletonList(ingredient.getItem()));
     }
 
     @Override
     public void drawBackground(int recipe)
     {
+        BottlingRecipe bottling = (BottlingRecipe) arecipes.get(recipe);
         GuiDraw.drawRect(0, 0, 166, HEIGHT, 0xffeeeeee);
-        slot(25, 24);
-        slot(47, 24);
-        slot(119, 24);
-        GuiDraw.changeTexture("psychedelicraft:textures/mod/guiDryingTable.png");
-        GuiDraw.drawTexturedModalRect(76, 24, 88, 34, 25, 16);
-    }
+        GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        // The top of the machine's screen, above the player's inventory: its icon, slot and tank.
+        GuiDraw.changeTexture(bottling.machine.screen);
+        GuiDraw.drawTexturedModalRect(0, 0, 5, 5, 166, 76);
+        GuiFluid.drawFluid(bottling.fluid, 1.0f, 55, 66, 108, 57, 4.0f, 2.1111f, 0.0f);
+        GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
-    private static void slot(int x, int y)
-    {
+        // The screen's button.
+        GuiDraw.changeTexture("minecraft:textures/gui/widgets.png");
+        GuiDraw.drawTexturedModalRect(2, 55, 0, 66, 25, 20);
+        GuiDraw.drawTexturedModalRect(27, 55, 175, 66, 25, 20);
+        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        String button = bottling.drain ? "Drain" : "Fill";
+        font.drawStringWithShadow(button, 27 - font.getStringWidth(button) / 2, 61, 0xe0e0e0);
+
         GuiDraw.changeTexture("minecraft:textures/gui/container/furnace.png");
-        GuiDraw.drawTexturedModalRect(x - 1, y - 1, 55, 16, 18, 18);
+        GuiDraw.drawTexturedModalRect(19, 81, 55, 16, 18, 18);
     }
 
     @Override
     public void drawExtras(int recipe)
     {
-        note(67, "nei.psychedelicraft.bottling.note");
+        BottlingRecipe bottling = (BottlingRecipe) arecipes.get(recipe);
+        String note = bottling.drain ? "nei.psychedelicraft.bottling.drain"
+                : bottling.machine == Machine.BARREL ? "nei.psychedelicraft.bottling.barrel" : "nei.psychedelicraft.bottling.note";
+        Minecraft.getMinecraft().fontRenderer.drawSplitString(text(note), 42, 82, 122, 0x404040);
     }
 
     private class BottlingRecipe extends CachedRecipe
     {
-        private final List<PositionedStack> inputs = new ArrayList<>();
-        private final PositionedStack output;
+        private final Machine machine;
+        private final boolean drain;
+        private final FluidStack fluid;
+        private final PositionedStack icon;
+        private final PositionedStack slot;
+        private final PositionedStack result;
 
-        private BottlingRecipe(List<ItemStack> holders, ItemStack empty, ItemStack result)
+        /**
+         * @param icon    the machine, shown where its screen shows its progress
+         * @param slot    what goes in the slot, one per choice
+         * @param results what comes out, one per choice
+         */
+        private BottlingRecipe(Machine machine, boolean drain, ItemStack icon, List<ItemStack> slot, List<ItemStack> results)
         {
-            inputs.add(new PositionedStack(holders, 25, 24));
-            inputs.add(new PositionedStack(empty, 47, 24));
-            output = new PositionedStack(result, 119, 24);
+            this.machine = machine;
+            this.drain = drain;
+            this.fluid = contents(results.get(0));
+            this.icon = new PositionedStack(icon, 20, 9, false);
+            this.slot = new PositionedStack(slot, 20, 35, false);
+            this.result = new PositionedStack(results, 20, 82, false);
+        }
+
+        /** What goes in the slot and what comes out change together. */
+        private void cycle()
+        {
+            int index = cycleticks / 20;
+            slot.setPermutationToRender(index % slot.items.length);
+            result.setPermutationToRender(index % result.items.length);
         }
 
         @Override
-        public List<PositionedStack> getIngredients() { return getCycledIngredients(cycleticks / 20, inputs); }
+        public PositionedStack getIngredient()
+        {
+            cycle();
+            return slot;
+        }
 
         @Override
-        public PositionedStack getResult() { return output; }
+        public List<PositionedStack> getIngredients()
+        {
+            return Collections.singletonList(getIngredient());
+        }
+
+        @Override
+        public PositionedStack getResult()
+        {
+            cycle();
+            return result;
+        }
+
+        @Override
+        public List<PositionedStack> getOtherStacks()
+        {
+            return Collections.singletonList(icon);
+        }
     }
 }

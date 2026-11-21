@@ -9,6 +9,7 @@ import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 
@@ -24,6 +25,7 @@ public class NEIPsychedelicraftConfig implements IConfigureNEI
                 new ItemStack(PSItems.itemBarrel, 1, 2), new ItemStack(PSItems.itemBarrel, 1, 3),
                 new ItemStack(PSItems.itemBarrel, 1, 4), new ItemStack(PSItems.itemBarrel, 1, 5));
         register(new SlurryRecipeHandler(), new ItemStack(PSItems.itemMashTub));
+        register(new HarvestingRecipeHandler(), new ItemStack(Items.shears));
         register(new PouringRecipeHandler(), new ItemStack(Blocks.crafting_table));
         register(new BottlingRecipeHandler(), new ItemStack(PSItems.itemBarrel), new ItemStack(PSItems.itemMashTub),
                 new ItemStack(PSItems.itemFlask), new ItemStack(PSItems.itemDistillery));
@@ -51,6 +53,7 @@ public class NEIPsychedelicraftConfig implements IConfigureNEI
         info(event, DryingRecipeHandler.class, new ItemStack(PSBlocks.dryingTable));
         info(event, AlcoholRecipeHandler.class, new ItemStack(PSItems.itemBarrel), AlcoholRecipeHandler.ROUTE_HEIGHT);
         info(event, SlurryRecipeHandler.class, new ItemStack(PSItems.itemMashTub));
+        info(event, HarvestingRecipeHandler.class, new ItemStack(PSItems.wineGrapes), HarvestingRecipeHandler.HARVEST_HEIGHT);
         info(event, PouringRecipeHandler.class, new ItemStack(PSItems.woodenMug));
         info(event, BottlingRecipeHandler.class, new ItemStack(PSItems.bottle));
     }

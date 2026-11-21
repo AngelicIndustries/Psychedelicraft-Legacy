@@ -2,6 +2,7 @@ package ivorius.psychedelicraft.nei;
 
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
+import codechicken.nei.recipe.GuiRecipe;
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.crafting.DryingRegistry;
 import net.minecraft.block.Block;
@@ -67,9 +68,21 @@ public class DryingRecipeHandler extends PsycheRecipeHandler
     @Override
     public void drawExtras(int recipe)
     {
-        note(67, "nei.psychedelicraft.drying.time", PSConfig.dryingTableTickDuration / 20, PSConfig.ironDryingTableTickDuration / 20);
-        note(79, "nei.psychedelicraft.drying.warmth");
-        note(92, "nei.psychedelicraft.drying.conditions");
+        GuiDraw.changeTexture(getGuiTexture());
+        drawProgressBar(83, 23, 176, 42, 25, 16, 40, 0);
+        note(67, "nei.psychedelicraft.drying.conditions");
+    }
+
+    @Override
+    public List<String> handleTooltip(GuiRecipe<?> gui, List<String> tooltip, int recipe)
+    {
+        if (mouseOver(gui, recipe, 83, 23, 25, 16))
+        {
+            tooltip.add(text("nei.psychedelicraft.drying.wooden", duration(PSConfig.dryingTableTickDuration)));
+            tooltip.add(text("nei.psychedelicraft.drying.iron", duration(PSConfig.ironDryingTableTickDuration)));
+            tooltip.add(text("nei.psychedelicraft.drying.warmth"));
+        }
+        return super.handleTooltip(gui, tooltip, recipe);
     }
 
     private class DryingRecipe extends CachedRecipe

@@ -20,7 +20,7 @@ Farming, brewing and psychedelic effects for Minecraft 1.7.10, maintained by Ang
 
 * Crops, drying, fermentation and distillation.
 * Drinks, smoking equipment and configurable drug effects.
-* NEI support for crafting, drying, alcoholic drinks, slurry, pouring and bottling (optional).
+* NEI support for crafting, drying, alcoholic drinks, slurry, pouring, filling and draining machines, and harvesting (optional).
 * World deformation, hallucinations and configurable visual and audio effects.
 
 Drink names and brewing rules follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).

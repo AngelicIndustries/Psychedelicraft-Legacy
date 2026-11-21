@@ -1,10 +1,12 @@
 package ivorius.psychedelicraft.nei;
 
 import codechicken.lib.gui.GuiDraw;
+import codechicken.nei.recipe.GuiRecipe;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.StatCollector;
 
+import java.awt.Point;
 import java.awt.Rectangle;
 
 public abstract class PsycheRecipeHandler extends TemplateRecipeHandler
@@ -48,6 +50,13 @@ public abstract class PsycheRecipeHandler extends TemplateRecipeHandler
     protected static String text(String key, Object... args)
     {
         return StatCollector.translateToLocalFormatted(key, args);
+    }
+
+    /** Whether the mouse is over the given part of the recipe. */
+    protected static boolean mouseOver(GuiRecipe<?> gui, int recipe, int x, int y, int width, int height)
+    {
+        Point mouse = gui.getRecipeMousePosition(recipe);
+        return mouse.x >= x && mouse.x < x + width && mouse.y >= y && mouse.y < y + height;
     }
 
     /** Ticks as seconds, minutes or hours. */
