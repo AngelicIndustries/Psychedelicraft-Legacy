@@ -111,6 +111,8 @@ death.attack.alcoholPoisoning=%1$s died of alcohol poisoning
 death.attack.stroke=%1$s had a stroke
 death.attack.heartFailure=%1$s's heart stopped beating
 death.attack.respiratoryFailure=%1$s had a respiratory failure
+death.attack.psychedelicraft.molotov=%1$s was toasted by %2$s
+death.attack.psychedelicraft.molotov.item=%1$s was toasted by %2$s using %3$s
 
 fluid.psc_slurry=Slurry
 

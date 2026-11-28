@@ -7,12 +7,14 @@ package ivorius.psychedelicraft.entities;
 
 import ivorius.psychedelicraft.fluids.ExplodingFluid;
 import ivorius.psychedelicraft.items.ItemMolotovCocktail;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSourceIndirect;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
@@ -63,11 +65,19 @@ public class EntityMolotovCocktail extends EntityThrowable
             fireStrength = explodingFluid.fireStrength(explodingFluidStack);
         }
 
-        if (par1MovingObjectPosition.entityHit != null)
+        if (!worldObj.isRemote && par1MovingObjectPosition.entityHit != null)
         {
-            if (par1MovingObjectPosition.entityHit.attackEntityFrom(DamageSource.causeThrownDamage(this, getThrower()), 4))
+            damage(par1MovingObjectPosition.entityHit, 1.0f, explosionStrength, fireStrength);
+            // The splash hurts everything close by, less the further away it is.
+            if (explosionStrength > 0)
             {
-                // TODO Implement hit damage
+                for (Object other : worldObj.getEntitiesWithinAABBExcludingEntity(this, boundingBox.expand(explosionStrength, explosionStrength, explosionStrength)))
+                {
+                    Entity entity = (Entity) other;
+                    float distance = entity.getDistanceToEntity(this);
+                    if (entity != par1MovingObjectPosition.entityHit && distance <= explosionStrength)
+                        damage(entity, 1.0f - distance / explosionStrength, explosionStrength, fireStrength);
+                }
             }
         }
 
@@ -107,6 +117,15 @@ public class EntityMolotovCocktail extends EntityThrowable
         }
 
         setDead();
+    }
+
+    /** As upstream: at least 4, more for stronger drinks, and the burning drink sets the target alight. */
+    private void damage(Entity entity, float share, float explosionStrength, float fireStrength)
+    {
+        DamageSource source = new EntityDamageSourceIndirect("psychedelicraft.molotov", this, getThrower()).setProjectile();
+        entity.attackEntityFrom(source, share * Math.max(4.0f, explosionStrength * 0.6f + fireStrength * 0.3f));
+        if (fireStrength > 0)
+            entity.setFire(Math.max(1, Math.round(3.0f * fireStrength / 20.0f)));
     }
 
     @Override
