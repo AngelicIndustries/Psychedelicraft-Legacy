@@ -8,6 +8,9 @@ package ivorius.psychedelicraft.blocks;
 import ivorius.ivtoolkit.blocks.IvTileEntityHelper;
 import ivorius.psychedelicraft.fluids.FluidDistillable;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
@@ -65,9 +68,22 @@ public class TileEntityDistillery extends TileFluidHandler
                     }
                 }
                 else
-                    timeDistilled++;
+                    timeDistilled += heat();
             }
         }
+    }
+
+    /** How many times faster it distills over what is below it, as upstream: lava 7, fire 3, magma 2. */
+    public int heat()
+    {
+        Block below = worldObj.getBlock(xCoord, yCoord - 1, zCoord);
+        if (below.getMaterial() == Material.lava)
+            return 7;
+        if (below == Blocks.fire)
+            return 3;
+        if ("etfuturum:magma".equals(Block.blockRegistry.getNameForObject(below)))
+            return 2;
+        return 1;
     }
 
     public ForgeDirection getDestinationOrientation()

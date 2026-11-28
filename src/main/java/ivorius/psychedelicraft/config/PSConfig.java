@@ -37,6 +37,7 @@ public class PSConfig
     public static boolean genCoffea;
     public static boolean genCoca;
     public static boolean genPeyote;
+    public static int[] genDimensions;
 
     public static boolean dungeonChests;
     public static boolean villageChests;
@@ -88,6 +89,7 @@ public class PSConfig
             genCoffea = config.get(CATEGORY_BALANCING, "generateCoffea", true).getBoolean();
             genCoca = config.get(CATEGORY_BALANCING, "generateCoca", true).getBoolean();
             genPeyote = config.get(CATEGORY_BALANCING, "generatePeyote", true).getBoolean();
+            genDimensions = config.get(CATEGORY_BALANCING, "generationDimensions", new int[]{0}, "Dimension IDs where plants and juniper trees generate.").getIntList();
 
             dungeonChests = config.get(CATEGORY_BALANCING, "dungeonChests", true).getBoolean();
             villageChests = config.get(CATEGORY_BALANCING, "villageChests", true).getBoolean();

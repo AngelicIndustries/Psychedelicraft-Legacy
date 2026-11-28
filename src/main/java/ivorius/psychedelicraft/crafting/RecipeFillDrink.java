@@ -86,6 +86,11 @@ public class RecipeFillDrink implements IRecipe
         return new ItemStack(PSItems.woodenMug);
     }
 
+    public FluidStack getFluidOutput()
+    {
+        return recipeOutput.copy();
+    }
+
     @Override
     public boolean matches(InventoryCrafting inventoryCrafting, World world)
     {

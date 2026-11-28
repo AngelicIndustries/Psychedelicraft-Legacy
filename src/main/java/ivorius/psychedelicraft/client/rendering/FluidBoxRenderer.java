@@ -5,6 +5,7 @@
 
 package ivorius.psychedelicraft.client.rendering;
 
+import ivorius.psychedelicraft.fluids.FluidSimple;
 import ivorius.psychedelicraft.fluids.TranslucentFluid;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -96,7 +97,7 @@ public class FluidBoxRenderer
         if (icon == null)
         {
             boolean translucent = fluid instanceof TranslucentFluid;
-            MCColorHelper.setColor(fluid.getColor(fluidStack), translucent);
+            MCColorHelper.setColor(FluidSimple.liquidColor(fluidStack), translucent);
             texX0 = texX1 = texY0 = texY1 = 0.0f;
             disableTexture();
 

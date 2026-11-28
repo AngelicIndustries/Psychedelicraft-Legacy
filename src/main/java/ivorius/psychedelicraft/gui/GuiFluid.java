@@ -2,7 +2,9 @@ package ivorius.psychedelicraft.gui;
 
 import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.psychedelicraft.client.rendering.MCColorHelper;
+import ivorius.psychedelicraft.fluids.FluidSimple;
 import ivorius.psychedelicraft.fluids.TranslucentFluid;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -36,44 +38,48 @@ public class GuiFluid extends GuiContainer
     {
         FluidStack containedFluidStack = containerFluidHandler.fluidHandler.drain(containerFluidHandler.side, tankInfo.capacity, false);
         if (containedFluidStack != null)
-        {
-            Fluid containedFluid = containedFluidStack.getFluid();
-            IIcon icon = containedFluid.getIcon(containedFluidStack);
-            float fluidHeight = IvMathHelper.clamp(0.0f, (float) containedFluidStack.amount / (float) tankInfo.capacity, 1.0f);
-            int fluidHeightPixels = MathHelper.floor_float(fluidHeight * height + 0.5f);
-
-            float texX0, texX1, texY0, texY1;
-
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glAlphaFunc(GL11.GL_GREATER, 0.001f);
-            OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-
-            if (icon == null)
-            {
-                MCColorHelper.setColor(containedFluid.getColor(containedFluidStack), containedFluid instanceof TranslucentFluid);
-                texX0 = texX1 = texY0 = texY1 = 0.0f;
-                GL11.glDisable(GL11.GL_TEXTURE_2D);
-            }
-            else
-            {
-                GL11.glColor3f(1.0f, 1.0f, 1.0f);
-                texX0 = icon.getMinU();
-                texX1 = icon.getMaxU();
-                texY0 = icon.getMinV();
-                texY1 = icon.getMaxV();
-                mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
-            }
-
-            drawRepeatingTexture(x, y, width, fluidHeightPixels, texX0, texX1, texY0, texY1, repeatTextureX, repeatTextureY * fluidHeight, true);
-
-            if (icon == null)
-                GL11.glEnable(GL11.GL_TEXTURE_2D);
-
-            GL11.glDisable(GL11.GL_BLEND);
-        }
+            drawFluid(containedFluidStack, (float) containedFluidStack.amount / (float) tankInfo.capacity, x, y, width, height, repeatTextureX, repeatTextureY, zLevel);
     }
 
-    public void drawRepeatingTexture(int x, int y, int width, int height, float texX0, float texX1, float texY0, float texY1, float repeatX, float repeatY, boolean fromBelow)
+    /** Draws the liquid filling the given share of a tank from the bottom at {@code y}. NEI uses it too. */
+    public static void drawFluid(FluidStack containedFluidStack, float fill, int x, int y, int width, int height, float repeatTextureX, float repeatTextureY, float zLevel)
+    {
+        Fluid containedFluid = containedFluidStack.getFluid();
+        IIcon icon = containedFluid.getIcon(containedFluidStack);
+        float fluidHeight = IvMathHelper.clamp(0.0f, fill, 1.0f);
+        int fluidHeightPixels = MathHelper.floor_float(fluidHeight * height + 0.5f);
+
+        float texX0, texX1, texY0, texY1;
+
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glAlphaFunc(GL11.GL_GREATER, 0.001f);
+        OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+        if (icon == null)
+        {
+            MCColorHelper.setColor(FluidSimple.liquidColor(containedFluidStack), containedFluid instanceof TranslucentFluid);
+            texX0 = texX1 = texY0 = texY1 = 0.0f;
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+        }
+        else
+        {
+            GL11.glColor3f(1.0f, 1.0f, 1.0f);
+            texX0 = icon.getMinU();
+            texX1 = icon.getMaxU();
+            texY0 = icon.getMinV();
+            texY1 = icon.getMaxV();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
+        }
+
+        drawRepeatingTexture(x, y, width, fluidHeightPixels, texX0, texX1, texY0, texY1, repeatTextureX, repeatTextureY * fluidHeight, true, zLevel);
+
+        if (icon == null)
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+        GL11.glDisable(GL11.GL_BLEND);
+    }
+
+    public static void drawRepeatingTexture(int x, int y, int width, int height, float texX0, float texX1, float texY0, float texY1, float repeatX, float repeatY, boolean fromBelow, float zLevel)
     {
         Tessellator tessellator = Tessellator.instance;
 
