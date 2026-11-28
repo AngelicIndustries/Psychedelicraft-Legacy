@@ -106,7 +106,7 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             int time = ((FluidDistillable) fluid.getFluid()).distillationTime(fluid);
             IFluidHandler destination = distillery.getDestinationFluidHandler();
             if (time < 0)
-                info.setString("Blocked", "cantDistill");
+                info.setString("Blocked", whyNotDistillable(fluid));
             else if (destination == null)
                 info.setString("Blocked", "noTank");
             else
@@ -115,6 +115,19 @@ public class WailaPsychedelicraft implements IWailaDataProvider
                 info.setInteger("Speed", distillery.heat());
             }
         }
+    }
+
+    /** Names the rule the liquid fails: distilling takes fermented liquid, up to 16 times. */
+    private static String whyNotDistillable(FluidStack fluid)
+    {
+        if (!(fluid.getFluid() instanceof FluidAlcohol))
+            return "cantDistill";
+        FluidAlcohol alcohol = (FluidAlcohol) fluid.getFluid();
+        if (alcohol.getFermentation(fluid) == 0)
+            return "distillUnfermented";
+        if (alcohol.getDistillation(fluid) >= FluidAlcohol.MAX_DISTILLATION)
+            return "distillMaxed";
+        return "cantDistill";
     }
 
     private static boolean isFermented(FluidStack fluid)

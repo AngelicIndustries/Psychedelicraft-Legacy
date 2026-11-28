@@ -151,6 +151,7 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
         if (stage.action == DrinkRoutes.Action.DISTILL)
         {
             tooltip.add(text("nei.psychedelicraft.route.distill.slurry"));
+            tooltip.add(text("nei.psychedelicraft.route.distill.aging"));
             tooltip.add(text("nei.psychedelicraft.route.distill.heat"));
         }
         tooltip.add(text("nei.psychedelicraft.route.steps", stage.count, duration(stage.ticksPerStep)));

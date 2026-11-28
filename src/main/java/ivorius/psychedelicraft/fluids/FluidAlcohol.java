@@ -271,8 +271,8 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public int distillationTime(FluidStack stack)
     {
-        // Anything fermented at least once and not aged yet.
-        if (getFermentation(stack) > 0 && getMaturation(stack) == 0 && getDistillation(stack) < MAX_DISTILLATION)
+        // Anything fermented at least once. Upstream also refuses aged liquid, but real distilling doesn't care.
+        if (getFermentation(stack) > 0 && getDistillation(stack) < MAX_DISTILLATION)
             return tickInfo.ticksPerDistillation;
 
         return UNDISTILLABLE;
@@ -288,6 +288,8 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
             int distillation = getDistillation(stack);
 
             setDistillation(stack, distillation + 1);
+            // The distillate comes out clear, without what the barrel gave it.
+            setMaturation(stack, 0);
             int distilledAmount = MathHelper.floor_float(stack.amount * (1.0f - 0.5f / ((float) distillation + 1.0f)));
 
             FluidStack slurry = new FluidStack(PSFluids.slurry, stack.amount - distilledAmount);

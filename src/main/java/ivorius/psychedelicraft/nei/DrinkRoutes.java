@@ -120,12 +120,14 @@ public final class DrinkRoutes
         {
             if (variant.type == current)
                 continue;
-            // Keep what was already done and add what the drink needs.
+            // Keep what was already done and add what the drink needs. Distilling takes the aging away.
             FluidStack earliest = alcohol.earliestStack(VOLUME, variant.predicate);
+            int distillation = Math.max(alcohol.getDistillation(batch), alcohol.getDistillation(earliest));
+            int maturation = distillation > alcohol.getDistillation(batch) ? alcohol.getMaturation(earliest)
+                    : Math.max(alcohol.getMaturation(batch), alcohol.getMaturation(earliest));
             FluidStack target = alcohol.stateStack(VOLUME,
                     Math.max(alcohol.getFermentation(batch), alcohol.getFermentation(earliest)),
-                    Math.max(alcohol.getDistillation(batch), alcohol.getDistillation(earliest)),
-                    Math.max(alcohol.getMaturation(batch), alcohol.getMaturation(earliest)),
+                    distillation, maturation,
                     alcohol.isVinegar(batch) || alcohol.isVinegar(earliest));
             Route route = between(batch, target);
             if (route != null && alcohol.getDrinkType(route.result()) == variant.type)
