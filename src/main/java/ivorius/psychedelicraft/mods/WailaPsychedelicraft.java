@@ -110,7 +110,10 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             else if (destination == null)
                 info.setString("Blocked", "noTank");
             else
+            {
                 process(info, "distill", distillery.timeDistilled, time);
+                info.setInteger("Speed", distillery.heat());
+            }
         }
     }
 
@@ -174,8 +177,11 @@ public class WailaPsychedelicraft implements IWailaDataProvider
         if (info.hasKey("Process"))
         {
             int done = info.getInteger("Done"), total = Math.max(1, info.getInteger("Total"));
+            int speed = Math.max(1, info.getInteger("Speed"));
             tooltip.add(text("waila.psychedelicraft.process", text("waila.psychedelicraft." + info.getString("Process")),
-                    percent((float) done / total), TimeText.duration(total - done)));
+                    percent((float) done / total), TimeText.duration((total - done) / speed)));
+            if (speed > 1)
+                tooltip.add(text("waila.psychedelicraft.heated", speed));
         }
         if (info.hasKey("Blocked"))
             tooltip.add(EnumChatFormatting.RED + text("waila.psychedelicraft." + info.getString("Blocked")));
