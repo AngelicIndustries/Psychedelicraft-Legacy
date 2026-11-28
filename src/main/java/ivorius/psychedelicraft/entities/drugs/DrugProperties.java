@@ -388,7 +388,7 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
     public void wakeUp(EntityLivingBase entity)
     {
         for (String key : drugs.keySet())
-            drugs.get(key).reset(entity, this);
+            drugs.get(key).onWakeUp(entity, this);
         influences.clear();
 
         hasChanges = true;

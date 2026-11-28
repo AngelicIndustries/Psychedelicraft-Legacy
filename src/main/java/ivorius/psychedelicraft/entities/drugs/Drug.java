@@ -17,6 +17,12 @@ public interface Drug
 
     void reset(EntityLivingBase entity, DrugProperties drugProperties);
 
+    /** Called when the entity wakes up from sleeping. Sleep clears the drug by default. */
+    default void onWakeUp(EntityLivingBase entity, DrugProperties drugProperties)
+    {
+        reset(entity, drugProperties);
+    }
+
     void writeToNBT(NBTTagCompound compound);
 
     void readFromNBT(NBTTagCompound compound);

@@ -45,6 +45,15 @@ public class DrugAlcohol extends DrugSimple
     }
 
     @Override
+    public void onWakeUp(EntityLivingBase entity, DrugProperties drugProperties)
+    {
+        // A hangover, as upstream: the more alcohol was left, the likelier waking up hurts.
+        if (!entity.worldObj.isRemote && entity.getRNG().nextFloat() < getActiveValue())
+            entity.worldObj.setEntityState(entity, (byte) 2);
+        super.onWakeUp(entity, drugProperties);
+    }
+
+    @Override
     public void update(EntityLivingBase entity, DrugProperties drugProperties)
     {
         super.update(entity, drugProperties);
