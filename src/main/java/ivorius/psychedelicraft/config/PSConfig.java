@@ -72,11 +72,13 @@ public class PSConfig
     {
         if (configID == null || configID.equals(Configuration.CATEGORY_GENERAL))
         {
-            PSEntityList.villagerDealerProfessionID = config.get("General", "villagerDealerProfessionID", 87, "Internal ID for the drug dealer villager. Enter a negative number to disable.").getInt();
+            config.getCategory(Configuration.CATEGORY_GENERAL).setRequiresMcRestart(true);
+            PSEntityList.villagerDealerProfessionID = config.get(Configuration.CATEGORY_GENERAL, "villagerDealerProfessionID", 87, "Internal ID for the drug dealer villager. Enter a negative number to disable.").getInt();
         }
 
         if (configID == null || configID.equals(CATEGORY_BALANCING))
         {
+            config.getCategory(CATEGORY_BALANCING).setRequiresMcRestart(true);
             randomTicksUntilRiftSpawn = config.get(CATEGORY_BALANCING, "randomTicksUntilRiftSpawn", MINUTE * 180, "Approximate number of ticks until a rift spawns. Enter a negative number to disable.").getInt();
 
             enableHarmonium = config.get(CATEGORY_BALANCING, "enableHarmonium", false).getBoolean();
