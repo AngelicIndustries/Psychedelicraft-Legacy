@@ -18,6 +18,8 @@ import java.util.Random;
  */
 public class WrapperBlurNoise extends ShaderWrapper<ShaderBlurNoise>
 {
+    private final Random seedRandom = new Random();
+
     public WrapperBlurNoise(String utils)
     {
         super(new ShaderBlurNoise(Psychedelicraft.logger), getRL("shaderBasic.vert"), getRL("shaderBlurNoise.frag"), utils);
@@ -30,8 +32,13 @@ public class WrapperBlurNoise extends ShaderWrapper<ShaderBlurNoise>
 
         if (drugProperties != null)
         {
-            shaderInstance.strength = drugProperties.getDrugValue("Power") * 0.6f;
-            shaderInstance.seed = new Random((long) ((ticks + partialTicks) * 1000.0)).nextFloat() * 9.0f + 1.0f;
+            float strength = drugProperties.getDrugValue("Power") * 0.6f;
+            shaderInstance.strength = strength;
+            if (strength > 0.0f)
+            {
+                seedRandom.setSeed((long) ((ticks + partialTicks) * 1000.0));
+                shaderInstance.seed = seedRandom.nextFloat() * 9.0f + 1.0f;
+            }
         }
         else
         {

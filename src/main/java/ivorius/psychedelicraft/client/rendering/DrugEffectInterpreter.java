@@ -20,6 +20,9 @@ public class DrugEffectInterpreter
 {
     public static float getSmoothVision(DrugProperties drugProperties)
     {
+        if (!drugProperties.hasActiveDrugs())
+            return 1.0f;
+
         float smoothVision = 0.0f;
         for (Drug drug : drugProperties.getAllDrugs())
             smoothVision += drug.headMotionInertness();
@@ -28,6 +31,9 @@ public class DrugEffectInterpreter
 
     public static float getCameraShiftY(DrugProperties drugProperties, float ticks)
     {
+        if (!drugProperties.hasActiveDrugs())
+            return 0.0f;
+
         float amplitude = 0.0f;
 
         for (Drug drug : drugProperties.getAllDrugs())
@@ -39,15 +45,23 @@ public class DrugEffectInterpreter
         return 0.0f;
     }
 
+    private static final Random shiftRandom = new Random();
+
     public static float getCameraShiftX(DrugProperties drugProperties, float ticks)
     {
+        if (!drugProperties.hasActiveDrugs())
+            return 0.0f;
+
         float amplitude = 0.0f;
 
         for (Drug drug : drugProperties.getAllDrugs())
             amplitude += (1.0f - amplitude) * drug.viewTrembleStrength();
 
         if (amplitude > 0.0f)
-            return (new Random((long) (ticks * 1000.0f)).nextFloat() - 0.5f) * 0.05f * amplitude;
+        {
+            shiftRandom.setSeed((long) (ticks * 1000.0f));
+            return (shiftRandom.nextFloat() - 0.5f) * 0.05f * amplitude;
+        }
 
         return 0.0f;
     }
@@ -59,13 +73,19 @@ public class DrugEffectInterpreter
 
     public static float getHandShiftX(DrugProperties drugProperties, float ticks)
     {
+        if (!drugProperties.hasActiveDrugs())
+            return 0.0f;
+
         float amplitude = 0.0f;
 
         for (Drug drug : drugProperties.getAllDrugs())
             amplitude += (1.0f - amplitude) * drug.handTrembleStrength();
 
         if (amplitude > 0.0f)
-            return (new Random((long) (ticks * 1000.0f)).nextFloat() - 0.5f) * 0.015f * amplitude;
+        {
+            shiftRandom.setSeed((long) (ticks * 1000.0f));
+            return (shiftRandom.nextFloat() - 0.5f) * 0.015f * amplitude;
+        }
 
         return 0.0f;
     }

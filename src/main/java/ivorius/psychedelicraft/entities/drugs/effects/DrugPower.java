@@ -56,28 +56,37 @@ public class DrugPower extends DrugSimple
         return (float) getActiveValue() * 0.3f;
     }
 
+    private final Random overlayRandom = new Random();
+
     @Override
     public void drawOverlays(float partialTicks, EntityLivingBase entity, int updateCounter, int width, int height, DrugProperties drugProperties)
     {
-        Tessellator tessellator = Tessellator.instance;;
-
         float power = (float)getActiveValue();
-        Random powerR = new Random(entity.ticksExisted); // 20 changes / sec is alright
+        if (power <= 0.0f)
+        {
+            return;
+        }
+
+        Tessellator tessellator = Tessellator.instance;
+
+        Random powerR = this.overlayRandom;
+        powerR.setSeed(entity.ticksExisted); // 20 changes / sec is alright
         int powerParticles = MathHelper.floor_float(powerR.nextFloat() * 200.0f * power);
         if (powerParticles > 0)
         {
             DrugRenderer.bindTexture(powerParticle);
             renderRandomParticles(powerParticles, height / 10, MathHelper.ceiling_float_int(height / 10 * power), width, height, powerR);
         }
-        Random powerLR = new Random((long) (entity.ticksExisted / 2) * 21124871824l); // Chaos principle doesn't apply ;_;
+        powerR.setSeed((long) (entity.ticksExisted / 2) * 21124871824l); // Chaos principle doesn't apply ;_;
         float lightningChance = (power - 0.5f) * 0.1f;
         int powerLightnings = 0;
-        while (powerLR.nextFloat() < lightningChance && powerLightnings < 3)
+        while (powerR.nextFloat() < lightningChance && powerLightnings < 3)
         {
             powerLightnings++;
         }
         if (powerLightnings > 0)
         {
+            Random powerLR = powerR;
             int lightningW = height;
 
             OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
