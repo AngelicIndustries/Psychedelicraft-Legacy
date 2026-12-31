@@ -124,9 +124,9 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     }
 
     /** The machine fills each of the containers. */
-    private void addFill(Machine machine, FluidStack fluid, List<ItemStack> empties)
+    private void addFill(Machine machine, FluidStack fluid, ItemStack target, List<ItemStack> empties)
     {
-        ItemStack source = filled(new ItemStack(machine.item()), fluid);
+        ItemStack source = filled(target, fluid);
         if (source == null) return;
         List<ItemStack> usable = new ArrayList<>(), results = new ArrayList<>();
         for (ItemStack empty : empties)
@@ -159,7 +159,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
 
     private void addFills(FluidStack fluid, List<ItemStack> empties)
     {
-        for (Machine machine : Machine.values()) addFill(machine, fluid, empties);
+        for (Machine machine : Machine.values()) addFill(machine, fluid, new ItemStack(machine.item()), empties);
     }
 
     private void addDrains(FluidStack fluid, List<Item> sources)
@@ -202,7 +202,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
             if (machine != null && contents(stack) == null)
             {
                 BottlingRecipeHandler handler = new BottlingRecipeHandler();
-                handler.addFill(machine, example(), allContainers());
+                handler.addFill(machine, example(), stack, allContainers());
                 handler.addDrain(machine, example(), stack, drainSources());
                 return handler;
             }
@@ -224,7 +224,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
             return;
         }
         if (machine != null)
-            addFill(machine, fluid, allContainers());
+            addFill(machine, fluid, ingredient, allContainers());
         // A full container, or a vat of juice, empties into the machines.
         if (isContainer(ingredient.getItem()) || machine == Machine.VAT)
             addDrains(fluid, Collections.singletonList(ingredient.getItem()));

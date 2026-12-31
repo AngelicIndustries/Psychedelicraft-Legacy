@@ -15,12 +15,15 @@ import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.fluids.FluidWithIconSymbolRegistering;
+import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.StatCollector;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -123,7 +126,12 @@ public final class ClientEventHandler {
         if (event.itemStack != null && event.itemStack.getItem() instanceof IFluidContainerItem)
         {
             FluidStack fluidStack = ((IFluidContainerItem) event.itemStack.getItem()).getFluid(event.itemStack);
-            if (fluidStack != null && fluidStack.getFluid() instanceof FluidAlcohol)
+            if (fluidStack == null && event.itemStack.getItem() == PSItems.itemBarrel)
+            {
+                event.toolTip.add(EnumChatFormatting.GRAY + StatCollector.translateToLocal("psychedelicraft.barrel.aging"));
+                event.toolTip.add(EnumChatFormatting.GRAY + StatCollector.translateToLocal("psychedelicraft.barrel.turn"));
+            }
+            else if (fluidStack != null && fluidStack.getFluid() instanceof FluidAlcohol)
                 ((FluidAlcohol) fluidStack.getFluid()).addTooltip(fluidStack, event.toolTip);
         }
     }

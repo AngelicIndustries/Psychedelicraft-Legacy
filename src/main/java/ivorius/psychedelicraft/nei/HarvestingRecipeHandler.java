@@ -5,6 +5,7 @@ import codechicken.nei.PositionedStack;
 import ivorius.psychedelicraft.blocks.BlockAgave;
 import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.items.PSItems;
+import ivorius.psychedelicraft.mods.JuniperCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.init.Items;
@@ -14,7 +15,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Crops harvested without breaking the plant. */
+/** Harvesting and stripping blocks in the world. */
 public class HarvestingRecipeHandler extends PsycheRecipeHandler
 {
     public static final int HARVEST_HEIGHT = 64;
@@ -28,7 +29,7 @@ public class HarvestingRecipeHandler extends PsycheRecipeHandler
         transferRects.add(new RecipeTransferRect(new Rectangle(76, 6, 24, 16), getOverlayIdentifier()));
     }
 
-    private List<Harvest> harvests()
+    protected List<Harvest> harvests()
     {
         List<Harvest> harvests = new ArrayList<>();
         harvests.add(new Harvest(new ItemStack(PSBlocks.wineGrapeLattice), new ItemStack(Items.shears),
@@ -58,7 +59,7 @@ public class HarvestingRecipeHandler extends PsycheRecipeHandler
     public void loadUsageRecipes(ItemStack ingredient)
     {
         for (Harvest harvest : harvests())
-            if (harvest.plant.contains(ingredient) || harvest.tool != null && harvest.tool.contains(ingredient))
+            if (harvest.plant.contains(ingredient) || harvest.usesTool(ingredient))
                 arecipes.add(harvest);
     }
 
@@ -83,7 +84,24 @@ public class HarvestingRecipeHandler extends PsycheRecipeHandler
         font.drawSplitString(text(harvest.note), 4, 28, 158, 0x404040);
     }
 
-    private class Harvest extends CachedRecipe
+    public static class Stripping extends HarvestingRecipeHandler
+    {
+        @Override
+        protected String category() { return "stripping"; }
+
+        @Override
+        protected List<Harvest> harvests()
+        {
+            List<Harvest> harvests = new ArrayList<>();
+            for (int type = 0; type < 2; type++)
+                if (JuniperCompat.canStrip(type == 1))
+                    harvests.add(new Harvest(new ItemStack(PSBlocks.psycheLog, 1, type), new ItemStack(Items.iron_axe),
+                            new ItemStack(PSBlocks.psycheLog, 1, type | 2), "1", "nei.psychedelicraft.harvesting.strip"));
+            return harvests;
+        }
+    }
+
+    protected class Harvest extends CachedRecipe
     {
         private final PositionedStack plant;
         private final PositionedStack tool;
@@ -98,6 +116,15 @@ public class HarvestingRecipeHandler extends PsycheRecipeHandler
             this.crop = new PositionedStack(crop, 119, 6, false);
             this.count = count;
             this.note = note;
+        }
+
+        boolean usesTool(ItemStack stack)
+        {
+            if (tool == null)
+                return false;
+            if (tool.item.getItem() == Items.iron_axe)
+                return stack.getItem().getToolClasses(stack).contains("axe");
+            return tool.contains(stack);
         }
 
         @Override

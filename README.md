@@ -21,12 +21,14 @@ Farming, brewing and psychedelic effects for Minecraft 1.7.10, maintained by Ang
 * Crops, drying, fermentation and distillation.
 * Grow agave, shear its leaves and distill the fermented juice into mezcal or tequila.
 * Mash ingredients in a wooden vat. Tomatoes from compatible mods can ferment into ketchup.
+* Build with juniper wood, strip logs with an axe and hang bottle racks on walls. Et Futurum Requiem adds juniper boats and more barrel woods when enabled.
+* Age drinks in upright or horizontal barrels. Right-click with a stick to turn a barrel on its side for tapping and redstone output.
 * Drinks, smoking equipment and configurable drug effects.
 * NEI support for crafting, drying, alcoholic drinks, slurry, pouring, filling and draining machines, and harvesting (optional).
 * WAILA tooltips for the wooden vat, barrel, distillery, flask and drying table: contents and progress (optional).
 * World deformation, hallucinations and configurable visual and audio effects.
 
-Drink names, brewing rules, agave, shot glasses and vat mashing follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).
+Drink names, brewing rules, agave, shot glasses, vat mashing, juniper wood and barrel mechanics follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).
 
 Based on [DrugsNotIncluded's continuation](https://github.com/DrugsNotIncluded/Psychedelicraft-Legacy). Angelica integration is under development. Replaces other Psychedelicraft jars; the mod ID remains `psychedelicraft`.
 

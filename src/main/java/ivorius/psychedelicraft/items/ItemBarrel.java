@@ -5,6 +5,7 @@
 
 package ivorius.psychedelicraft.items;
 
+import ivorius.psychedelicraft.blocks.BarrelWood;
 import ivorius.psychedelicraft.blocks.TileEntityBarrel;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
 import ivorius.psychedelicraft.fluids.FluidHelper;
@@ -23,11 +24,7 @@ import java.util.List;
 
 public class ItemBarrel extends ItemBlockFluidContainer
 {
-    private IIcon spruceIcon;
-    private IIcon birchIcon;
-    private IIcon jungleIcon;
-    private IIcon acaciaIcon;
-    private IIcon darkOakIcon;
+    private final IIcon[] icons = new IIcon[BarrelWood.values().length];
 
     public ItemBarrel(Block block)
     {
@@ -44,29 +41,33 @@ public class ItemBarrel extends ItemBlockFluidContainer
     }
 
     @Override
+    public String getUnlocalizedName(ItemStack stack)
+    {
+        return super.getUnlocalizedName(stack) + "." + BarrelWood.byMetadata(stack.getItemDamage()).key;
+    }
+
+    @Override
     public String getItemStackDisplayName(ItemStack stack)
     {
-        FluidStack fluidStack = getFluid(stack);
-
-        if (fluidStack != null)
-        {
-            String fluidName = fluidStack.getLocalizedName();
-            return StatCollector.translateToLocalFormatted(this.getUnlocalizedNameInefficiently(stack) + ".full.name", fluidName);
-        }
-
-        return super.getItemStackDisplayName(stack);
+        String barrel = super.getItemStackDisplayName(stack);
+        FluidStack fluid = getFluid(stack);
+        return fluid == null ? barrel : StatCollector.translateToLocalFormatted("tile.psBarrel.wood.full.name", barrel, fluid.getLocalizedName());
     }
 
     @Override
     public void registerIcons(IIconRegister iconRegister)
     {
         super.registerIcons(iconRegister);
+        for (BarrelWood wood : BarrelWood.values())
+            if (wood != BarrelWood.OAK)
+                icons[wood.metadata] = iconRegister.registerIcon(this.field_150939_a.getItemIconName() + "_" + wood.key);
+    }
 
-        spruceIcon = iconRegister.registerIcon(this.field_150939_a.getItemIconName() + "_spruce");
-        birchIcon = iconRegister.registerIcon(this.field_150939_a.getItemIconName() + "_birch");
-        jungleIcon = iconRegister.registerIcon(this.field_150939_a.getItemIconName() + "_jungle");
-        acaciaIcon = iconRegister.registerIcon(this.field_150939_a.getItemIconName() + "_acacia");
-        darkOakIcon = iconRegister.registerIcon(this.field_150939_a.getItemIconName() + "_darkOak");
+    @Override
+    public IIcon getIconFromDamage(int damage)
+    {
+        IIcon icon = icons[BarrelWood.byMetadata(damage).metadata];
+        return icon == null ? super.getIconFromDamage(0) : icon;
     }
 
     @Override
@@ -95,32 +96,14 @@ public class ItemBarrel extends ItemBlockFluidContainer
             }
         }
 
-        switch (stack.getItemDamage())
-        {
-            case 1:
-                return spruceIcon;
-            case 2:
-                return birchIcon;
-            case 3:
-                return jungleIcon;
-            case 4:
-                return acaciaIcon;
-            case 5:
-                return darkOakIcon;
-        }
-
-        return super.getIcon(stack, pass);
+        return getIconFromDamage(stack.getItemDamage());
     }
 
     @Override
     public void getSubItems(Item item, CreativeTabs tab, List list)
     {
-        getSubItems(item, tab, list, 0); // Oak
-        getSubItems(item, tab, list, 1); // Spruce
-        getSubItems(item, tab, list, 2); // Birch
-        getSubItems(item, tab, list, 3); // Jungle
-        getSubItems(item, tab, list, 4); // Acacia
-        getSubItems(item, tab, list, 5); // Dark oak
+        for (BarrelWood wood : BarrelWood.available())
+            getSubItems(item, tab, list, wood.metadata);
     }
 
     public void getSubItems(Item item, CreativeTabs tab, List list, int woodType)

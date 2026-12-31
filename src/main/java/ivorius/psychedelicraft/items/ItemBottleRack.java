@@ -1,15 +1,16 @@
 package ivorius.psychedelicraft.items;
 
 import ivorius.ivtoolkit.blocks.IvMultiBlockHelper;
-import ivorius.psychedelicraft.blocks.PSBlocks;
+import ivorius.psychedelicraft.blocks.BlockBottleRack;
 import ivorius.psychedelicraft.blocks.TileEntityBottleRack;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.Direction;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 /**
  * Created by lukas on 16.11.14.
@@ -22,73 +23,42 @@ public class ItemBottleRack extends ItemBlock
     }
 
     @Override
-    public boolean onItemUse(ItemStack par1ItemStack, EntityPlayer par2EntityPlayer, World par3World, int x, int y, int z, int blockSide, float par8, float par9, float par10)
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ)
     {
-        Block prevBlock = par3World.getBlock(x, y, z);
-        int prevMeta = par3World.getBlockMetadata(x, y, z);
-
-        if (prevBlock == Blocks.snow_layer && prevMeta < 1)
-        {
-            blockSide = 1;
-        }
-        else if (prevBlock != Blocks.vine && prevBlock != Blocks.tallgrass && prevBlock != Blocks.deadbush && !prevBlock.isReplaceable(par3World, x, y, z))
-        {
-            if (blockSide == 0)
-                --y;
-            if (blockSide == 1)
-                ++y;
-            if (blockSide == 2)
-                --z;
-            if (blockSide == 3)
-                ++z;
-            if (blockSide == 4)
-                --x;
-            if (blockSide == 5)
-                ++x;
-        }
+        if (world.getBlock(x, y, z).isReplaceable(world, x, y, z))
+            side = 1;
         else
         {
-            blockSide = 1; // When replacing a block, this should be on ground
+            ForgeDirection face = ForgeDirection.getOrientation(side);
+            x += face.offsetX;
+            y += face.offsetY;
+            z += face.offsetZ;
         }
 
-        if (blockSide == 0)
-        {
+        Block block = field_150939_a;
+        if (side < 1 || side > 5 || stack.stackSize <= 0 || y >= world.getActualHeight()
+                || !player.canPlayerEdit(x, y, z, side, stack)
+                || !world.canPlaceEntityOnSide(block, x, y, z, false, side, player, stack))
             return false;
-        }
+        if (world.isRemote)
+            return true;
 
-        Block block = PSBlocks.bottleRack;
-        boolean onWall = blockSide != 1;
-
-        if (!block.canPlaceBlockAt(par3World, x, y, z))
-        {
+        int meta = side == 1 ? 0 : BlockBottleRack.WALL;
+        if (!placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, meta))
             return false;
-        }
 
-        int direction = 0;
-        if (!onWall)
-            direction = IvMultiBlockHelper.getRotation(par2EntityPlayer);
-        else
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityBottleRack)
         {
-            if (blockSide == 2)
-                direction = 0;
-            if (blockSide == 3)
-                direction = 2;
-            if (blockSide == 4)
-                direction = 3;
-            if (blockSide == 5)
-                direction = 1;
+            ((TileEntityBottleRack) tile).direction = side == 1 ? IvMultiBlockHelper.getRotation(player)
+                    : Direction.rotateOpposite[Direction.facingToDirection[side]];
+            tile.markDirty();
+            world.markBlockForUpdate(x, y, z);
         }
 
-        par3World.setBlock(x, y, z, block, onWall ? 1 : 0, 3);
-
-        TileEntity tileEntity = par3World.getTileEntity(x, y, z);
-        if (tileEntity instanceof TileEntityBottleRack)
-        {
-            ((TileEntityBottleRack) tileEntity).direction = direction;
-        }
-
-        par1ItemStack.stackSize--;
-
+        if (!player.capabilities.isCreativeMode)
+            stack.stackSize--;
+        world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, block.stepSound.func_150496_b(), 1.0f, 0.8f);
         return true;
     }
 }

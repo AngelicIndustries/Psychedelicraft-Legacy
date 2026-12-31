@@ -108,6 +108,8 @@ public class WailaPsychedelicraft implements IWailaDataProvider
         info.setInteger("Capacity", tanks[0].capacity);
         if (machine instanceof TileEntityMashTub)
             woodenVat((TileEntityMashTub) machine, fluid, info);
+        if (machine instanceof TileEntityBarrel && ((TileEntityBarrel) machine).isUpright())
+            info.setBoolean("Upright", true);
         if (fluid == null || fluid.amount <= 0)
             return;
         info.setTag("Fluid", fluid.writeToNBT(new NBTTagCompound()));
@@ -186,6 +188,8 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             return tooltip;
         }
 
+        if (info.getBoolean("Upright"))
+            tooltip.add(text("waila.psychedelicraft.upright"));
         if (info.hasKey("Solids"))
         {
             NBTTagList solids = info.getTagList("Solids", Constants.NBT.TAG_COMPOUND);

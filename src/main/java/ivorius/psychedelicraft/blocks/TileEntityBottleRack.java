@@ -1,20 +1,14 @@
 package ivorius.psychedelicraft.blocks;
 
 import ivorius.ivtoolkit.blocks.IvTileEntityRotatable;
-import ivorius.ivtoolkit.raytracing.IvRaytraceableObject;
-import ivorius.ivtoolkit.raytracing.IvRaytracedIntersection;
-import ivorius.ivtoolkit.raytracing.IvRaytracerMC;
 import ivorius.psychedelicraft.items.ItemBottle;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.Direction;
 import net.minecraftforge.common.util.Constants;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Created by lukas on 16.11.14.
@@ -23,80 +17,56 @@ public class TileEntityBottleRack extends IvTileEntityRotatable implements IInve
 {
     public ItemStack[] storedBottles = new ItemStack[9];
 
-    public boolean tryStoringItem(ItemStack stack, Entity entity)
+    public double getForwardOffset()
     {
-        if (stack != null)
-        {
-            int slot = getHoveredSlot(entity);
-
-            if (slot >= 0 && isItemValidForSlot(slot, stack) && getStackInSlot(slot) == null)
-            {
-                if (!worldObj.isRemote)
-                {
-                    setInventorySlotContents(slot, stack.copy());
-                    stack.stackSize--;
-                }
-
-                return true;
-            }
-        }
-
-        return false;
+        // The legacy model already has its back at the block edge.
+        return getBlockMetadata() == BlockBottleRack.WALL ? 0.0 : 3.0 / 16.0;
     }
 
-    public boolean pickUpItem(EntityPlayer player)
+    boolean interact(EntityPlayer player, int side, float hitX, float hitY, float hitZ)
     {
-        int slot = getHoveredSlot(player);
+        int slot = slotForHit(getDirection(), side, hitX, hitY, hitZ);
+        ItemStack held = player.getHeldItem();
+        if (slot < 0 || (held != null && !isItemValidForSlot(slot, held)))
+            return false;
 
-        if (slot >= 0)
+        // An occupied slot must also consume a bottle click, or it starts drinking in air.
+        if (worldObj.isRemote)
+            return true;
+
+        if (held == null && getStackInSlot(slot) != null)
         {
-            ItemStack stack = getStackInSlot(slot);
-            if (stack != null)
-            {
-                if (!worldObj.isRemote && player.inventory.addItemStackToInventory(stack))
-                {
-                    setInventorySlotContents(slot, null);
-                    player.openContainer.detectAndSendChanges();
-                }
-
-                return true;
-            }
+            player.inventory.setInventorySlotContents(player.inventory.currentItem, decrStackSize(slot, 1));
+            player.openContainer.detectAndSendChanges();
         }
-
-        return false;
+        else if (held != null && held.stackSize > 0 && getStackInSlot(slot) == null)
+        {
+            ItemStack bottle = held.copy();
+            bottle.stackSize = 1;
+            setInventorySlotContents(slot, bottle);
+            if (!player.capabilities.isCreativeMode)
+                player.inventory.decrStackSize(player.inventory.currentItem, 1);
+            player.openContainer.detectAndSendChanges();
+        }
+        return true;
     }
 
-    public int getHoveredSlot(Entity entity)
+    // Use the block hit supplied with the click. The player's aim can change before the server handles it.
+    static int slotForHit(int direction, int side, float hitX, float hitY, float hitZ)
     {
-        List<IvRaytraceableObject> raytraceables = getRaytraceableObjects();
-        IvRaytracedIntersection intersection = IvRaytracerMC.getFirstIntersection(raytraceables, entity);
+        if (side > 1 && side != Direction.directionToFacing[Direction.rotateOpposite[direction]])
+            return -1;
 
-        if (intersection != null)
-        {
-            String info = (String) intersection.getUserInfo();
-            if (info.startsWith("Slot"))
-                return Integer.valueOf(info.substring(4));
-        }
-
-        return -1;
+        int column = third((direction & 1) == 0 ? hitX : hitZ);
+        int row = 2 - third(hitY);
+        return row * 3 + (direction < 2 ? 2 - column : column);
     }
 
-    public List<IvRaytraceableObject> getRaytraceableObjects()
+    private static int third(float hit)
     {
-        List<IvRaytraceableObject> raytraceables = new ArrayList<>();
-
-        double px = 1.0 / 16.0;
-        for (int x = 0; x < 3; x++)
-            for (int y = 0; y < 3; y++)
-                raytraceables.add(getRotatedBox("Slot" + (y * 3 + x), (-7 + x * 5) * px, (3 - y * 5) * px, 0, 4 * px, 4 * px, .4));
-
-        for (int x = 0; x < 4; x++)
-            raytraceables.add(getRotatedBox("Frame" + x, (-8 + x * 5) * px, -8 * px, 0, px, 1, .4));
-
-        for (int y = 0; y < 4; y++)
-            raytraceables.add(getRotatedBox("Board" + y, -.5, (-8 + y * 5) * px, 0, 1, px, .4));
-
-        return raytraceables;
+        // Block placement packets round down to sixteenths.
+        int pixel = Math.max(0, Math.min(15, (int)(hit * 16)));
+        return pixel < 5 ? 0 : pixel < 11 ? 1 : 2;
     }
 
     @Override
@@ -217,6 +187,7 @@ public class TileEntityBottleRack extends IvTileEntityRotatable implements IInve
     public void readFromNBT(NBTTagCompound par1nbtTagCompound)
     {
         super.readFromNBT(par1nbtTagCompound);
+        direction &= 3;
 
         readItemDataFromNBT(par1nbtTagCompound);
     }

@@ -6,6 +6,7 @@ import codechicken.nei.recipe.GuiUsageRecipe;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.ShapelessRecipeHandler;
 import codechicken.nei.recipe.StackInfo;
+import ivorius.psychedelicraft.blocks.BarrelWood;
 import ivorius.psychedelicraft.crafting.RecipeConvertFluidContainer;
 import ivorius.psychedelicraft.crafting.RecipeFillDrink;
 import ivorius.psychedelicraft.crafting.RecipeMashTub;
@@ -70,20 +71,23 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
             containers.add(empty);
         }
         for (Item item : new Item[]{PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.shotGlass,
-                PSItems.itemMashTub, PSItems.itemBarrel, PSItems.itemFlask, PSItems.itemDistillery,
+                PSItems.itemMashTub, PSItems.itemFlask, PSItems.itemDistillery,
                 PSItems.bottle, PSItems.molotovCocktail, PSItems.syringe})
         {
-            int variants = item == PSItems.bottle || item == PSItems.molotovCocktail ? 16 : item == PSItems.itemBarrel ? 6 : 1;
+            int variants = item == PSItems.bottle || item == PSItems.molotovCocktail ? 16 : 1;
             for (int meta = 0; meta < variants; meta++)
-            {
-                ItemStack empty = new ItemStack(item, 1, meta);
-                boolean duplicate = false;
-                for (ItemStack existing : containers)
-                    if (ItemStack.areItemStacksEqual(existing, empty)) duplicate = true;
-                if (!duplicate) containers.add(empty);
-            }
+                addContainer(containers, new ItemStack(item, 1, meta));
         }
+        for (BarrelWood wood : BarrelWood.available())
+            addContainer(containers, new ItemStack(PSItems.itemBarrel, 1, wood.metadata));
         return containers;
+    }
+
+    private static void addContainer(List<ItemStack> containers, ItemStack empty)
+    {
+        for (ItemStack existing : containers)
+            if (ItemStack.areItemStacksEqual(existing, empty)) return;
+        containers.add(empty);
     }
 
     private List<DrinkRecipe> recipes(ItemStack query)

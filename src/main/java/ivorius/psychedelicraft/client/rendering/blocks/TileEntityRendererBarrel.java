@@ -6,14 +6,13 @@
 package ivorius.psychedelicraft.client.rendering.blocks;
 
 import ivorius.psychedelicraft.Psychedelicraft;
+import ivorius.psychedelicraft.blocks.BarrelWood;
 import ivorius.psychedelicraft.blocks.TileEntityBarrel;
 import ivorius.psychedelicraft.fluids.FluidWithIconSymbol;
 import ivorius.psychedelicraft.fluids.FluidWithIconSymbolRegistering;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
@@ -24,24 +23,17 @@ public class TileEntityRendererBarrel extends TileEntitySpecialRenderer
 {
     private ModelBarrel barrelModel;
 
-    private ResourceLocation barrelTexture;
-    private ResourceLocation barrelTextureSpruce;
-    private ResourceLocation barrelTextureBirch;
-    private ResourceLocation barrelTextureJungle;
-    private ResourceLocation barrelTextureAcacia;
-    private ResourceLocation barrelTextureDarkOak;
+    private final ResourceLocation[] textures = new ResourceLocation[BarrelWood.values().length];
 
     public TileEntityRendererBarrel()
     {
-        super();
-
         this.barrelModel = new ModelBarrel();
-        this.barrelTexture = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "barrelTexture.png");
-        this.barrelTextureSpruce = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "barrelTextureSpruce.png");
-        this.barrelTextureBirch = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "barrelTextureBirch.png");
-        this.barrelTextureJungle = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "barrelTextureJungle.png");
-        this.barrelTextureAcacia = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "barrelTextureAcacia.png");
-        this.barrelTextureDarkOak = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "barrelTextureDarkOak.png");
+        for (BarrelWood wood : BarrelWood.values())
+        {
+            String suffix = wood == BarrelWood.OAK ? "" : Character.toUpperCase(wood.key.charAt(0)) + wood.key.substring(1);
+            textures[wood.metadata] = new ResourceLocation(Psychedelicraft.MODID,
+                    Psychedelicraft.filePathTextures + "barrelTexture" + suffix + ".png");
+        }
     }
 
     @Override
@@ -56,15 +48,16 @@ public class TileEntityRendererBarrel extends TileEntitySpecialRenderer
         GL11.glTranslatef((float) d + 0.5F, (float) d1 + 0.5f, (float) d2 + 0.5F);
         GL11.glRotatef(-90.0f * tileEntity.getBlockRotation() + 180.0f, 0.0f, 1.0f, 0.0f);
 
+        boolean upright = tileEntity.isUpright();
+        if (upright)
+            GL11.glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
+
         GL11.glPushMatrix();
-        GL11.glTranslatef(0.0f, 1.0f, 0.0f);
+        // The barrel axis is 15 pixels below the model origin. The rack lifts it by one.
+        GL11.glTranslatef(0.0f, upright ? 15/16f : 1.0f, 0.0f);
         GL11.glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-
-        Entity emptyEntity = new EntityArrow(tileEntity.getWorldObj());
-        emptyEntity.ticksExisted = (int) (tileEntity.getTapRotation() * 100.0f);
-
         this.bindTexture(getBarrelTexture(tileEntity));
-        barrelModel.render(emptyEntity, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0625F);
+        barrelModel.renderBarrel(upright, tileEntity.getTapRotation(), 0.0625F);
 
         GL11.glPopMatrix();
 
@@ -98,20 +91,6 @@ public class TileEntityRendererBarrel extends TileEntitySpecialRenderer
 
     public ResourceLocation getBarrelTexture(TileEntityBarrel barrel)
     {
-        switch (barrel.barrelWoodType)
-        {
-            case 1:
-                return barrelTextureSpruce;
-            case 2:
-                return barrelTextureBirch;
-            case 3:
-                return barrelTextureJungle;
-            case 4:
-                return barrelTextureAcacia;
-            case 5:
-                return barrelTextureDarkOak;
-            default:
-                return barrelTexture;
-        }
+        return textures[BarrelWood.byMetadata(barrel.barrelWoodType).metadata];
     }
 }

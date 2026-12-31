@@ -18,6 +18,7 @@ import ivorius.ivtoolkit.network.PacketExtendedEntityPropertiesData;
 import ivorius.psychedelicraft.network.ClientUpdateHandlers;
 import ivorius.ivtoolkit.network.PacketTileEntityData;
 import ivorius.psychedelicraft.achievements.PSAchievementList;
+import ivorius.psychedelicraft.blocks.BlockJuniperSign;
 import ivorius.psychedelicraft.commands.CommandDrug;
 import ivorius.psychedelicraft.commands.CommandPsyche;
 import ivorius.psychedelicraft.config.PSConfig;
@@ -29,6 +30,7 @@ import ivorius.psychedelicraft.events.*;
 import ivorius.psychedelicraft.gui.CreativeTabPsyche;
 import ivorius.psychedelicraft.gui.PSGuiHandler;
 import ivorius.psychedelicraft.items.PSItems;
+import ivorius.psychedelicraft.mods.JuniperCompat;
 import ivorius.psychedelicraft.worldgen.PSWorldGen;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
@@ -37,7 +39,7 @@ import net.minecraftforge.common.util.EnumHelper;
 import org.apache.logging.log4j.Logger;
 
 @Mod(modid = Psychedelicraft.MODID, version = Psychedelicraft.VERSION, name = Psychedelicraft.NAME, acceptedMinecraftVersions = "[1.7.10]",
-        dependencies = "required-after:ivtoolkit",
+        dependencies = "required-after:ivtoolkit;after:etfuturum",
         customProperties = {
             @Mod.CustomProperty(k = "license", v = "MIT"),
             @Mod.CustomProperty(k = "issueTrackerUrl", v = "https://github.com/AngelicIndustries/Psychedelicraft-Legacy/issues"),
@@ -121,6 +123,8 @@ public class Psychedelicraft
         heartFailure = new DamageSource("heartFailure").setDamageBypassesArmor().setDamageIsAbsolute();
 
         PSRegistryHandler.preInit(event, this);
+        BlockJuniperSign.register();
+        JuniperCompat.preInit();
 
         proxy.preInit();
     }

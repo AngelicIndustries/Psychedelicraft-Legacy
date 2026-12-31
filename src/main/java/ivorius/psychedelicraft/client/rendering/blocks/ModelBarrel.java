@@ -135,7 +135,11 @@ public class ModelBarrel extends ModelBase
     public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5)
     {
         super.render(entity, f, f1, f2, f3, f4, f5);
-        setRotationAngles(f, f1, f2, f3, f4, f5, entity);
+        renderBarrel(false, entity.ticksExisted / 100.0f, f5);
+    }
+
+    public void renderBarrel(boolean upright, float tapRotation, float f5)
+    {
         base.render(f5);
         top.render(f5);
         bottom.render(f5);
@@ -145,6 +149,10 @@ public class ModelBarrel extends ModelBase
         corner2.render(f5);
         corner3.render(f5);
         corner4.render(f5);
+        if (upright)
+            return;
+
+        tap3.rotateAngleY = tapRotation;
         rack1.render(f5);
         rack2.render(f5);
         rack3.render(f5);
@@ -158,13 +166,5 @@ public class ModelBarrel extends ModelBase
         model.rotateAngleX = x;
         model.rotateAngleY = y;
         model.rotateAngleZ = z;
-    }
-
-    @Override
-    public void setRotationAngles(float par1, float par2, float par3, float par4, float par5, float par6, Entity par7Entity)
-    {
-        super.setRotationAngles(par1, par2, par3, par4, par5, par6, par7Entity);
-
-        tap3.rotateAngleY = par7Entity.ticksExisted / 100.0f;
     }
 }

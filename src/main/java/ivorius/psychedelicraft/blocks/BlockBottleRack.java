@@ -18,9 +18,12 @@ import net.minecraft.world.World;
  */
 public class BlockBottleRack extends Block
 {
+    public static final int WALL = 1;
+
     public BlockBottleRack()
     {
         super(Material.wood);
+        setStepSound(soundTypeWood);
     }
 
     @Override
@@ -53,22 +56,10 @@ public class BlockBottleRack extends Block
     }
 
     @Override
-    public boolean onBlockActivated(World par1World, int par2, int par3, int par4, EntityPlayer par5EntityPlayer, int par6, float par7, float par8, float par9)
+    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ)
     {
-        TileEntity tileEntity = par1World.getTileEntity(par2, par3, par4);
-
-        if (tileEntity instanceof TileEntityBottleRack)
-        {
-            TileEntityBottleRack tileEntityBottleRack = (TileEntityBottleRack) tileEntity;
-
-            ItemStack heldItem = par5EntityPlayer.getHeldItem();
-            if (heldItem != null && tileEntityBottleRack.tryStoringItem(heldItem, par5EntityPlayer))
-                return true;
-            else
-                return tileEntityBottleRack.pickUpItem(par5EntityPlayer);
-        }
-
-        return false;
+        TileEntity tile = world.getTileEntity(x, y, z);
+        return tile instanceof TileEntityBottleRack && ((TileEntityBottleRack) tile).interact(player, side, hitX, hitY, hitZ);
     }
 
     @Override
@@ -113,7 +104,11 @@ public class BlockBottleRack extends Block
         TileEntity tileEntity = blockAccess.getTileEntity(x, y, z);
 
         if (tileEntity instanceof TileEntityBottleRack)
-            setBlockBounds(IvMultiBlockHelper.getRotatedBB(-0.5f, -0.5f, -0.1f, 1.0f, 1.0f, 0.6f, ((TileEntityBottleRack) tileEntity).getDirection(), new double[]{0.5, 0.5, 0.5}));
+        {
+            TileEntityBottleRack rack = (TileEntityBottleRack) tileEntity;
+            setBlockBounds(IvMultiBlockHelper.getRotatedBB(-0.5, -0.5, -0.1 - rack.getForwardOffset(),
+                    1.0, 1.0, 0.6, rack.getDirection(), new double[]{0.5, 0.5, 0.5}));
+        }
         else
             setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
     }

@@ -8,11 +8,14 @@ package ivorius.psychedelicraft.blocks;
 import ivorius.ivtoolkit.blocks.IvTileEntityHelper;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.util.Direction;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
@@ -38,95 +41,141 @@ public class TileEntityBarrel extends TileFluidHandler
     }
 
     @Override
+    public boolean shouldRefresh(Block oldBlock, Block newBlock, int oldMeta, int newMeta, World world, int x, int y, int z)
+    {
+        return oldBlock != newBlock;
+    }
+
+    @Override
     public void updateEntity()
     {
-        FluidStack fluidStack = tank.getFluid();
-        if (fluidStack != null && fluidStack.getFluid() instanceof FluidFermentable)
+        int needed = getNeededFermentationTime();
+        if (needed >= 0)
         {
-            FluidFermentable fluidFermentable = (FluidFermentable) fluidStack.getFluid();
-            int neededFermentationTime = fluidFermentable.fermentationTime(fluidStack, false);
-
-            if (neededFermentationTime >= 0)
+            if (timeFermented < needed)
             {
-                if (timeFermented >= neededFermentationTime)
-                {
-                    if (!worldObj.isRemote)
-                    {
-                        fluidFermentable.fermentStep(fluidStack, false);
-                        timeFermented = 0;
-
-                        worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-                        markDirty();
-                    }
-                }
-                else
-                    timeFermented++;
+                timeFermented++;
+                if (!worldObj.isRemote && signal(timeFermented - 1, needed) != signal(timeFermented, needed))
+                    notifyBack(false);
+            }
+            else if (!worldObj.isRemote)
+            {
+                FluidStack fluid = tank.getFluid();
+                ((FluidFermentable) fluid.getFluid()).fermentStep(fluid, false);
+                timeFermented = 0;
+                notifyBack(false);
+                changed();
             }
         }
 
-        if (timeLeftTapOpen > 0)
+        if (timeLeftTapOpen > 0 && --timeLeftTapOpen == 0)
         {
-            timeLeftTapOpen--;
+            notifyBack(true);
+            changed();
         }
 
         if (timeLeftTapOpen > 0 && tapRotation < 3.141f * 0.5f)
-        {
             tapRotation += 3.141f * 0.1f;
-        }
         if (timeLeftTapOpen == 0 && tapRotation > 0.0f)
-        {
             tapRotation -= 3.141f * 0.1f;
+    }
+
+    static int signal(int elapsed, int needed)
+    {
+        if (elapsed <= 0 || needed <= 0)
+            return 0;
+        return (int) Math.min(15, Math.max(1, 15L * elapsed / needed));
+    }
+
+    int progressSignal()
+    {
+        return signal(timeFermented, getNeededFermentationTime());
+    }
+
+    void openTap()
+    {
+        boolean wasClosed = timeLeftTapOpen == 0;
+        timeLeftTapOpen = 20;
+        if (wasClosed)
+            notifyBack(true);
+        changed();
+    }
+
+    void closeTap()
+    {
+        if (timeLeftTapOpen > 0)
+        {
+            timeLeftTapOpen = 0;
+            notifyBack(true);
+        }
+        tapRotation = 0;
+    }
+
+    private void notifyBack(boolean strong)
+    {
+        if (worldObj == null || worldObj.isRemote || isUpright())
+            return;
+
+        int rotation = getBlockRotation();
+        int x = xCoord + Direction.offsetX[rotation];
+        int z = zCoord + Direction.offsetZ[rotation];
+        worldObj.notifyBlockOfNeighborChange(x, yCoord, z, getBlockType());
+        if (strong)
+            worldObj.notifyBlocksOfNeighborChange(x, yCoord, z, getBlockType());
+    }
+
+    private void changed()
+    {
+        if (worldObj != null && !worldObj.isRemote)
+        {
+            markDirty();
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
         }
     }
 
     @Override
     public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
     {
+        if (resource == null || resource.amount <= 0)
+            return 0;
+
         int fill = super.fill(from, resource, doFill);
-
-        if (doFill)
+        if (doFill && fill > 0)
         {
-            double amountFilled = (double) fill / (double) tank.getFluidAmount();
+            int previous = progressSignal();
+            double amountFilled = (double) fill / tank.getFluidAmount();
             timeFermented = MathHelper.floor_double(timeFermented * (1.0 - amountFilled));
-
-            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-            markDirty();
+            if (previous != progressSignal())
+                notifyBack(false);
+            changed();
         }
-
         return fill;
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
     {
-        FluidStack drain = super.drain(from, resource, doDrain);
-
-        if (doDrain)
-        {
-            if (tank.getFluidAmount() == 0)
-                timeFermented = 0;
-
-            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-            markDirty();
-        }
-
-        return drain;
+        if (resource == null || !resource.isFluidEqual(tank.getFluid()))
+            return null;
+        return drain(from, resource.amount, doDrain);
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
     {
+        if (maxDrain <= 0)
+            return null;
+
         FluidStack drain = super.drain(from, maxDrain, doDrain);
-
-        if (doDrain)
+        if (doDrain && drain != null)
         {
-            if (tank.getFluidAmount() == 0)
+            if (tank.getFluidAmount() == 0 && timeFermented > 0)
+            {
                 timeFermented = 0;
-
-            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-            markDirty();
+                notifyBack(false);
+            }
+            changed();
         }
-
         return drain;
     }
 
@@ -193,7 +242,12 @@ public class TileEntityBarrel extends TileFluidHandler
 
     public int getBlockRotation()
     {
-        return getBlockMetadata();
+        return getBlockMetadata() & 3;
+    }
+
+    public boolean isUpright()
+    {
+        return (getBlockMetadata() & BlockBarrel.UPRIGHT) != 0;
     }
 
     public float getTapRotation()
@@ -216,7 +270,7 @@ public class TileEntityBarrel extends TileFluidHandler
     public int getRemainingFermentationTimeScaled(int scale)
     {
         int neededFermentationTime = getNeededFermentationTime();
-        if (neededFermentationTime >= 0)
+        if (neededFermentationTime > 0)
             return (neededFermentationTime - timeFermented) * scale / neededFermentationTime;
 
         return scale;

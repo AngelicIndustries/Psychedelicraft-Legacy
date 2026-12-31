@@ -88,15 +88,19 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
         if (handler instanceof AlcoholRecipeHandler && "item".equals(inputId)
                 && ingredients.length > 0 && ingredients[0] instanceof ItemStack)
         {
+            AlcoholRecipeHandler recipes = (AlcoholRecipeHandler) handler;
             ItemStack machine = (ItemStack) ingredients[0];
             if (FilledContainerShapedHandler.contents(machine) == null
                     && (machine.getItem() == PSItems.itemBarrel || machine.getItem() == PSItems.itemDistillery))
             {
                 DrinkRoutes.Action action = machine.getItem() == PSItems.itemBarrel
                         ? DrinkRoutes.Action.MATURE : DrinkRoutes.Action.DISTILL;
-                ((AlcoholRecipeHandler) handler).arecipes.removeIf(recipe ->
+                recipes.arecipes.removeIf(recipe ->
                         ((RouteRecipe) recipe).current().stages.stream().noneMatch(stage -> stage.action == action));
             }
+            if (machine.getItem() == PSItems.itemBarrel)
+                for (CachedRecipe recipe : recipes.arecipes)
+                    ((RouteRecipe) recipe).showBarrel(machine.getItemDamage());
         }
         return handler;
     }
@@ -227,6 +231,18 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
             others.addAll(drinks.subList(1, stageCount));
             for (int i = 0; i < stageCount; i++)
                 others.add(new PositionedStack(vessel(routes.get(0).stages.get(i).action), arrowX(i) + (arrowWidth() - 16) / 2, VESSEL_Y, false));
+            if (target != null && target.getItem() == PSItems.itemBarrel)
+                showBarrel(target.getItemDamage());
+        }
+
+        private void showBarrel(int wood)
+        {
+            for (PositionedStack slot : others)
+                if (slot.item.getItem() == PSItems.itemBarrel)
+                {
+                    slot.items[0].setItemDamage(wood);
+                    slot.setPermutationToRender(0);
+                }
         }
 
         private DrinkRoutes.Route current()

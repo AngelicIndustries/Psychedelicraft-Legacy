@@ -278,13 +278,14 @@ public class PSRegistryHandler
 
         psycheLog = new BlockPsycheLog().setHardness(1.0F).setBlockName("psycheLog").setBlockTextureName(modBase + "psycheLog");
         psycheLog.setCreativeTab(Psychedelicraft.creativeTab);
-        GameRegistry.registerBlock(psycheLog, "psycheLog");
-        OreDictionary.registerOre(DC_LOG_WOOD, psycheLog);
+        GameRegistry.registerBlock(psycheLog, BlockPsycheLog.LogItem.class, "psycheLog");
 
         psycheSapling = new BlockPsycheSapling().setHardness(1.0F).setBlockName("psycheSapling").setBlockTextureName(modBase + "psycheSapling");
         psycheSapling.setCreativeTab(Psychedelicraft.creativeTab);
         GameRegistry.registerBlock(psycheSapling, "psycheSapling");
         OreDictionary.registerOre(DC_TREE_SAPLING, psycheSapling);
+
+        JuniperWood.register();
 
         juniperBerries = new ItemFoodSpecial(1, 0.5F, true, 15).setUnlocalizedName("juniperBerries").setTextureName(modBase + "juniperBerries");
         GameRegistry.registerItem(juniperBerries, "juniperBerries", Psychedelicraft.MODID);

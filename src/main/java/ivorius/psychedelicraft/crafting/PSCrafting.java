@@ -6,6 +6,7 @@
 package ivorius.psychedelicraft.crafting;
 
 import cpw.mods.fml.common.registry.GameRegistry;
+import ivorius.psychedelicraft.blocks.BarrelWood;
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluence;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluenceHarmonium;
@@ -13,7 +14,6 @@ import ivorius.psychedelicraft.fluids.FluidHelper;
 import ivorius.psychedelicraft.items.ItemBong;
 import ivorius.psychedelicraft.items.ItemSmokingPipe;
 import ivorius.psychedelicraft.mods.YeGamolChattels;
-import net.minecraft.block.BlockWood;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemDye;
@@ -51,9 +51,9 @@ public class PSCrafting
         addRecipe(new ItemStack(pipe), "  I", " S ", "WS ", 'I', DC_IRON_INGOT, 'S', DC_STICK_WOOD, 'W', DC_PLANK_WOOD);
         addRecipe(new ItemStack(bong, 1, 3), " P ", "G G", "GGG", 'P', DC_GLASS_PANE_CLEAR, 'G', DC_BLOCK_GLASS_CLEAR);
 
-        for (int type = 0; type < BlockWood.field_150096_a.length; type++)
+        for (BarrelWood wood : BarrelWood.available())
         {
-            addRecipe(new ItemStack(itemBarrel, 1, type), " I ", "# #", "S#S", '#', new ItemStack(planks, 1, type), 'I', DC_IRON_INGOT, 'S', DC_STICK_WOOD);
+            addRecipe(new ItemStack(itemBarrel, 1, wood.metadata), " I ", "# #", "S#S", '#', wood.planks(), 'I', DC_IRON_INGOT, 'S', DC_STICK_WOOD);
         }
 
         addRecipe(new ItemStack(itemMashTub), "# #", "I I", "###", 'I', DC_IRON_INGOT, '#', DC_PLANK_WOOD);
@@ -122,7 +122,7 @@ public class PSCrafting
 
         DryingRegistry.addDryingResult(DC_LEAF_COCA, new ItemStack(driedCocaLeaves, 3));
 
-        addRecipe(new ItemStack(planks, 4, 1), "#", '#', psycheLog);
+        addJuniperRecipes();
 
         GameRegistry.addSmelting(coffeaCherries, new ItemStack(coffeeBeans), 0.2f);
 
@@ -152,6 +152,25 @@ public class PSCrafting
 
         //TODO Add when Forge fixes smelting with NBT
 //                GameRegistry.addSmelting(DrinkRegistry.createDrinkStack(itemDrinkHolder, 1, "coldCoffee"), new ItemStack(emptyContainer, 1, 3), 0.2f);
+    }
+
+    private static void addJuniperRecipes()
+    {
+        ItemStack anyLog = new ItemStack(psycheLog, 1, OreDictionary.WILDCARD_VALUE);
+        GameRegistry.addSmelting(anyLog, new ItemStack(Items.coal, 1, 1), 0.15f);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperPlanks, 4), "#", '#', anyLog);
+        GameRegistry.addShapedRecipe(new ItemStack(psycheLog, 3, 1), "##", "##", '#', new ItemStack(psycheLog, 1, 0));
+        GameRegistry.addShapedRecipe(new ItemStack(psycheLog, 3, 3), "##", "##", '#', new ItemStack(psycheLog, 1, 2));
+
+        // Exact juniper recipes sort before Forge's generic plankWood recipes.
+        GameRegistry.addShapedRecipe(new ItemStack(juniperStairs, 4), "#  ", "## ", "###", '#', juniperPlanks);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperSlab, 6), "###", '#', juniperPlanks);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperFence, 3), "#S#", "#S#", '#', juniperPlanks, 'S', Items.stick);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperFenceGate), "S#S", "S#S", '#', juniperPlanks, 'S', Items.stick);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperDoor, 3), "##", "##", "##", '#', juniperPlanks);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperTrapdoor, 2), "###", "###", '#', juniperPlanks);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperButton), "#", '#', juniperPlanks);
+        GameRegistry.addShapedRecipe(new ItemStack(juniperPressurePlate), "##", '#', juniperPlanks);
     }
 
     private static Object foreignItem(String oredictID, Object replacement)
