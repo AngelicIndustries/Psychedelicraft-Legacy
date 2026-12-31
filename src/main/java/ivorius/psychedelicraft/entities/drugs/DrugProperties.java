@@ -417,12 +417,17 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public void wakeUp(EntityLivingBase entity)
     {
+        boolean active = false;
         for (Drug drug : drugs.values())
+        {
             drug.onWakeUp(entity, this);
+            if (drug.getActiveValue() > 0.0)
+                active = true;
+        }
         influences.clear();
 
         hasChanges = true;
-        anyActiveDrugs = false;
+        anyActiveDrugs = active;
         speedModifierDirty = true;
     }
 

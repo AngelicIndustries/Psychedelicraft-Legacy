@@ -125,7 +125,7 @@ public class DrugHallucinationManager
 
     public void update(EntityLivingBase entity, DrugProperties drugProperties)
     {
-        if (!needsDecay && entities.isEmpty() && activeHallucinations.isEmpty() && getHallucinationStrength(drugProperties, 1.0f) <= 0.0f)
+        if (!drugProperties.hasActiveDrugs() && !needsDecay && entities.isEmpty() && activeHallucinations.isEmpty())
         {
             return;
         }
