@@ -81,10 +81,18 @@ public class PSWorldGen
             ), 10);
 
         if (PSConfig.genPeyote)
+        {
             registerWorldGenerator(new GeneratorGeneric(new WorldGenPeyote(false),
                     new EntryBiomeTypes(0.04f, 1, SANDY, HOT),
                     new EntryBiomeTypes(0.04f, 1, MOUNTAIN, HOT)
             ), 10);
+            registerWorldGenerator(new GeneratorGeneric(new WorldGenAgave(),
+                    new EntryBiomeTypes(0.0f, 1, NETHER),
+                    new EntryBiomeTypes(0.05f, 1, SAVANNA),
+                    new EntryBiomeTypes(0.05f, 1, MESA),
+                    new EntryBiomeTypes(0.05f, 1, SANDY, HOT)
+            ), 10);
+        }
 
         if (PSConfig.dungeonChests)
         {

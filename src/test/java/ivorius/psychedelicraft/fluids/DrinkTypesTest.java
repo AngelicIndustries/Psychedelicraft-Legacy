@@ -33,12 +33,50 @@ public class DrinkTypesTest
     @Test
     public void everyNameIsReachedByItsEarliestState()
     {
-        for (DrinkTypes.Variant variant : WINE.variants())
+        assertReachable(WINE);
+        assertReachable(PSFluids.agaveDrinks());
+        assertReachable(PSFluids.tomatoDrinks());
+    }
+
+    private static void assertReachable(DrinkTypes drinks)
+    {
+        for (DrinkTypes.Variant variant : drinks.variants())
         {
             StatePredicate state = variant.predicate;
-            DrinkType found = WINE.find(state.earliestFermentation(2), state.minDistillation, state.minMaturation, state.isVinegar());
+            DrinkType found = drinks.find(state.earliestFermentation(2), state.minDistillation, state.minMaturation, state.isVinegar());
             assertSame(variant.type.key(), variant.type, found);
         }
+    }
+
+    @Test
+    public void tequilaNeedsTwoDistillationsBeforeAging()
+    {
+        DrinkTypes agave = PSFluids.agaveDrinks();
+        for (int fermented = 1; fermented <= 2; fermented++)
+        {
+            assertSame(DrinkType.MEZCAL, agave.find(fermented, 1, 0, false));
+            assertSame(DrinkType.MEZCAL, agave.find(fermented, 1, 1, false));
+            assertEquals("tequila.blanco", agave.find(fermented, 2, 0, false).key());
+            assertEquals("tequila.reposado", agave.find(fermented, 2, 1, false).key());
+            assertEquals("tequila.reposado", agave.find(fermented, 3, 8, false).key());
+        }
+        assertSame(DrinkType.VINEGAR, agave.find(2, 2, 1, true));
+    }
+
+    @Test
+    public void tomatoBeerTurnsIntoKetchupOnlyWhenAcetified()
+    {
+        DrinkTypes tomato = PSFluids.tomatoDrinks();
+        assertSame(DrinkType.JUICE, tomato.find(0, 0, 0, false));
+        assertSame(DrinkType.HALF_WASH, tomato.find(1, 0, 0, false));
+        assertSame(DrinkType.BEER, tomato.find(2, 0, 0, false));
+        assertSame(DrinkType.KETCHUP, tomato.find(2, 0, 0, true));
+        assertEquals("beer.aged", tomato.find(2, 0, 1, false).key());
+        assertSame(DrinkType.VODKA, tomato.find(1, 1, 4, false));
+        assertSame(DrinkType.MEAD, tomato.find(1, 1, 5, false));
+        assertSame(DrinkType.VODKA, tomato.find(2, 2, 5, false));
+        assertSame(DrinkType.WHISKEY, tomato.find(2, 2, 6, false));
+        assertSame(DrinkType.KETCHUP, tomato.find(2, 2, 6, true));
     }
 
     @Test

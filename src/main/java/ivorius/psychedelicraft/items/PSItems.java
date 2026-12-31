@@ -15,6 +15,7 @@ public class PSItems
     public static ItemCup woodenMug;
     public static ItemCup stoneCup;
     public static ItemCup glassChalice;
+    public static ItemCup shotGlass;
 
     public static ItemBarrel itemBarrel;
     public static ItemMashTub itemMashTub;
@@ -22,6 +23,7 @@ public class PSItems
     public static ItemDistillery itemDistillery;
 
     public static Item wineGrapes;
+    public static Item agaveLeaf;
     public static ItemBottleDrinkable bottle;
     public static ItemMolotovCocktail molotovCocktail;
 

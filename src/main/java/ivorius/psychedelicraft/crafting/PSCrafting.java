@@ -74,9 +74,12 @@ public class PSCrafting
         addMashTubRecipe(new FluidStack(alcApple, MASH_TUB_CAPACITY), apple, apple, apple, apple, apple, apple, apple, apple);
         addMashTubRecipe(new FluidStack(alcPineapple, MASH_TUB_CAPACITY), DC_PINEAPPLE, DC_PINEAPPLE, DC_PINEAPPLE, DC_PINEAPPLE, DC_PINEAPPLE, DC_PINEAPPLE, DC_PINEAPPLE, DC_PINEAPPLE);
         addMashTubRecipe(new FluidStack(alcBanana, MASH_TUB_CAPACITY), DC_BANANA, DC_BANANA, DC_BANANA, DC_BANANA, DC_BANANA, DC_BANANA, DC_BANANA, DC_BANANA);
+        addMashTubRecipe(new FluidStack(alcAgave, MASH_TUB_CAPACITY), agaveLeaf, agaveLeaf, agaveLeaf, agaveLeaf, agaveLeaf, agaveLeaf, agaveLeaf, agaveLeaf);
+        addMashTubRecipe(new FluidStack(alcTomato, MASH_TUB_CAPACITY), DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO);
         addMashTubRecipe(new FluidStack(alcMilk, MASH_TUB_CAPACITY), milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket);
 
         addRecipe(new ItemStack(glassChalice, 4), "# #", " # ", " # ", '#', DC_BLOCK_GLASS_CLEAR);
+        addShapelessRecipe(new ItemStack(shotGlass), DC_BLOCK_GLASS_CLEAR);
         addRecipe(new ItemStack(woodenMug, 8), "# #", "# #", "###", '#', DC_PLANK_WOOD);
         addRecipe(new ItemStack(stoneCup, 8), "# #", "# #", "###", '#', clay_ball);
 
@@ -139,6 +142,7 @@ public class PSCrafting
 
         RecipeActionRegistry.addRecipe("ps_pourDrink", new RecipePourDrink());
 
+        GameRegistry.addRecipe(RecipeFillDrink.mixInWater(alcAgave, agaveLeaf, agaveLeaf));
         GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(peyoteJuice, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_PEYOTE_DRIED, DC_PEYOTE_DRIED));
         GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(coffee, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_COFFEE_BEANS, DC_COFFEE_BEANS));
         GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(cocaTea, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_LEAF_COCA, DC_LEAF_COCA));

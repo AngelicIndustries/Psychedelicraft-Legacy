@@ -28,6 +28,7 @@ public class DrugFactoryPsychedelicraft implements DrugFactory
         addDrug("Tobacco", new DrugTobacco(1, 0.003d), drugs);
         addDrug("Cocaine", new DrugCocaine(1, 0.0003d), drugs);
         addDrug("Caffeine", new DrugCaffeine(1, 0.0002d), drugs);
+        addDrug("Sugar", new DrugSugar(1, 0.0002d), drugs);
         addDrug("Warmth", new DrugWarmth(1, 0.004d), drugs);
         addDrug("Peyote", new DrugPeyote(1, 0.0002d), drugs);
         addDrug("Zero", new DrugZero(1, 0.0001d), drugs);
@@ -39,7 +40,7 @@ public class DrugFactoryPsychedelicraft implements DrugFactory
     public void addManagedDrugNames(List<String> drugNames)
     {
         Collections.addAll(drugNames, "Alcohol", "Cannabis", "BrownShrooms", "RedShrooms",
-                "Tobacco", "Cocaine", "Caffeine", "Warmth", "Peyote", "Zero", "Power", "Harmonium");
+                "Tobacco", "Cocaine", "Caffeine", "Sugar", "Warmth", "Peyote", "Zero", "Power", "Harmonium");
     }
 
     public void addDrug(String key, Drug drug, List<Pair<String, Drug>> drugs)

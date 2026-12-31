@@ -35,15 +35,19 @@ public class GuiWoodenVat extends GuiFluidHandler
     @Override
     protected void drawAdditionalInfo(int baseX, int baseY)
     {
-        int timeLeftFermenting = tileEntityMashTub.getRemainingFermentationTimeScaled(24);
-        if (timeLeftFermenting < 24)
-            drawTexturedModalRect(baseX + 23, baseY + 14, 176, 0, 24 - timeLeftFermenting, 17);
+        int progress = tileEntityMashTub.isMashing()
+                ? tileEntityMashTub.getMashTime() * 24 / tileEntityMashTub.getMashDuration()
+                : 24 - tileEntityMashTub.getRemainingFermentationTimeScaled(24);
+        if (progress > 0)
+            drawTexturedModalRect(baseX + 23, baseY + 14, 176, 0, progress, 17);
     }
 
 
     @Override
     protected List<String> getAdditionalTankText()
     {
-        return tileEntityMashTub.isFermenting() ? Arrays.asList(EnumChatFormatting.GREEN + StatCollector.translateToLocalFormatted("fluid.status.fermenting")) : null;
+        if (tileEntityMashTub.isMashing())
+            return Arrays.asList(EnumChatFormatting.GREEN + StatCollector.translateToLocal("fluid.status.mashing"));
+        return tileEntityMashTub.isFermenting() ? Arrays.asList(EnumChatFormatting.GREEN + StatCollector.translateToLocal("fluid.status.fermenting")) : null;
     }
 }

@@ -5,14 +5,17 @@
 
 package ivorius.psychedelicraft.crafting;
 
+import ivorius.psychedelicraft.items.ItemBottle;
+import ivorius.psychedelicraft.items.ItemCup;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.block.Block;
-import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
 import net.minecraftforge.oredict.OreDictionary;
@@ -67,17 +70,65 @@ public class RecipeFillDrink implements IRecipe
     }
 
     private final FluidStack recipeOutput;
+    private final boolean mixInWater;
     public final List<Object> recipeItems;
 
     public RecipeFillDrink(FluidStack recipeOutput, List<Object> items)
     {
+        this(recipeOutput, items, false);
+    }
+
+    private RecipeFillDrink(FluidStack recipeOutput, List<Object> items, boolean mixInWater)
+    {
         this.recipeOutput = recipeOutput;
         this.recipeItems = items;
+        this.mixInWater = mixInWater;
     }
 
     public RecipeFillDrink(FluidStack recipeOutput, Object... items)
     {
         this(recipeOutput, getItemStacks(items));
+    }
+
+    /** Mixing replaces all the water in a full cup or bottle, so the batch size depends on the container. */
+    public static RecipeFillDrink mixInWater(Fluid output, Object... items)
+    {
+        return new RecipeFillDrink(new FluidStack(output, 1), getItemStacks(items), true);
+    }
+
+    private static boolean isDrinkContainer(ItemStack stack)
+    {
+        return stack.getItem() instanceof ItemCup || stack.getItem() instanceof ItemBottle;
+    }
+
+    private ItemStack findHolder(InventoryCrafting inventory)
+    {
+        if (!mixInWater)
+            return getFirstFillableDrinkHolder(inventory, recipeOutput);
+
+        for (int i = 0; i < inventory.getSizeInventory(); i++)
+        {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (stack == null || !isDrinkContainer(stack))
+                continue;
+            IFluidContainerItem container = (IFluidContainerItem) stack.getItem();
+            FluidStack fluid = container.getFluid(stack);
+            if (fluid != null && fluid.getFluid() == FluidRegistry.WATER && fluid.amount == container.getCapacity(stack))
+                return stack;
+        }
+        return null;
+    }
+
+    public ItemStack getDisplayInput(ItemStack empty)
+    {
+        if (!mixInWater)
+            return empty;
+        if (!isDrinkContainer(empty))
+            return null;
+        ItemStack input = empty.copy();
+        IFluidContainerItem container = (IFluidContainerItem) input.getItem();
+        container.fill(input, new FluidStack(FluidRegistry.WATER, container.getCapacity(input)), true);
+        return input;
     }
 
     @Override
@@ -88,6 +139,13 @@ public class RecipeFillDrink implements IRecipe
 
     public FluidStack getFluidOutput()
     {
+        return getFluidOutput(getRecipeOutput());
+    }
+
+    public FluidStack getFluidOutput(ItemStack holder)
+    {
+        if (mixInWater)
+            return new FluidStack(recipeOutput, ((IFluidContainerItem) holder.getItem()).getCapacity(holder));
         return recipeOutput.copy();
     }
 
@@ -96,7 +154,7 @@ public class RecipeFillDrink implements IRecipe
     {
         ArrayList<Object> required = new ArrayList<>(this.recipeItems);
 
-        ItemStack drinkHolder = getFirstFillableDrinkHolder(inventoryCrafting, recipeOutput);
+        ItemStack drinkHolder = findHolder(inventoryCrafting);
         if (drinkHolder == null)
             return false;
         required.add(drinkHolder);
@@ -150,14 +208,16 @@ public class RecipeFillDrink implements IRecipe
     @Override
     public ItemStack getCraftingResult(InventoryCrafting inventoryCrafting)
     {
-        ItemStack drinkHolder = getFirstFillableDrinkHolder(inventoryCrafting, recipeOutput);
-
-        ItemStack result;
-
-        result = drinkHolder.copy();
+        ItemStack drinkHolder = findHolder(inventoryCrafting);
+        if (drinkHolder == null)
+            return null;
+        ItemStack result = drinkHolder.copy();
         result.stackSize = 1;
 
-        ((IFluidContainerItem) result.getItem()).fill(result, recipeOutput, true);
+        IFluidContainerItem container = (IFluidContainerItem) result.getItem();
+        if (mixInWater)
+            container.drain(result, Integer.MAX_VALUE, true);
+        container.fill(result, getFluidOutput(result), true);
         return result;
     }
 

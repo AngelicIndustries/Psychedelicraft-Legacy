@@ -2,6 +2,7 @@ package ivorius.psychedelicraft.nei;
 
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
+import ivorius.psychedelicraft.blocks.BlockAgave;
 import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Crops picked from plants that stay where they are: grapes from a lattice, berries from juniper leaves. */
+/** Crops harvested without breaking the plant. */
 public class HarvestingRecipeHandler extends PsycheRecipeHandler
 {
     public static final int HARVEST_HEIGHT = 64;
@@ -34,6 +35,8 @@ public class HarvestingRecipeHandler extends PsycheRecipeHandler
                 new ItemStack(PSItems.wineGrapes), "1-3", "nei.psychedelicraft.harvesting.grapes"));
         harvests.add(new Harvest(new ItemStack(PSBlocks.psycheLeaves, 1, 1), null,
                 new ItemStack(PSItems.juniperBerries), "1", "nei.psychedelicraft.harvesting.juniper"));
+        harvests.add(new Harvest(new ItemStack(PSBlocks.agavePlant, 1, BlockAgave.MAX_AGE), new ItemStack(Items.shears),
+                new ItemStack(PSItems.agaveLeaf), "1-2", "nei.psychedelicraft.harvesting.agave"));
         return harvests;
     }
 

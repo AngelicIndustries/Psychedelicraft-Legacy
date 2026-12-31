@@ -69,7 +69,7 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
             ((IFluidContainerItem) empty.getItem()).drain(empty, Integer.MAX_VALUE, true);
             containers.add(empty);
         }
-        for (Item item : new Item[]{PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice,
+        for (Item item : new Item[]{PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.shotGlass,
                 PSItems.itemMashTub, PSItems.itemBarrel, PSItems.itemFlask, PSItems.itemDistillery,
                 PSItems.bottle, PSItems.molotovCocktail, PSItems.syringe})
         {
@@ -95,14 +95,16 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
             if (!(registered instanceof RecipeFillDrink)) continue;
             RecipeFillDrink recipe = (RecipeFillDrink) registered;
             if (recipe.getRecipeSize() > 9) continue;
-            FluidStack fluid = recipe.getFluidOutput();
             for (ItemStack empty : containers)
             {
+                ItemStack input = recipe.getDisplayInput(empty);
+                if (input == null) continue;
+                FluidStack fluid = recipe.getFluidOutput(empty);
                 ItemStack filled = empty.copy();
                 IFluidContainerItem container = (IFluidContainerItem) filled.getItem();
                 if (container.fill(filled, fluid.copy(), false) != fluid.amount) continue;
                 container.fill(filled, fluid.copy(), true);
-                recipes.add(new DrinkRecipe(recipe, empty, filled));
+                recipes.add(new DrinkRecipe(recipe, input, filled, fluid.amount));
             }
         }
         return recipes;
@@ -130,7 +132,10 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
     {
         super.loadCraftingRecipes(result);
         FilledContainerShapedHandler.keepSameContents(result, arecipes);
-        if (!StackInfo.isFluidDisplayItem(result))
+        // Removing the wick recovers an existing drink. Show that on U for the
+        // cocktail, so R on a filled bottle leads to its ingredients or process.
+        if (!StackInfo.isFluidDisplayItem(result)
+                && (result.getItem() != PSItems.bottle || containedFluid(result) == null))
             for (RecipeConvertFluidContainer recipe : conversions())
                 if (recipe.getRecipeOutput().getItem() == result.getItem()
                         && recipe.getRecipeOutput().getItemDamage() == result.getItemDamage())
@@ -152,7 +157,7 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
             arecipes.removeIf(recipe -> needsEmptyVat(recipe.getResult().item));
         for (DrinkRecipe recipe : recipes(ingredient))
         {
-            // RecipeFillDrink ignores ingredient NBT, but the displayed holder is empty.
+            // Mixing requires a full container of water. Other recipes show an empty container.
             boolean matches = recipe.ingredients.get(0).containsWithNBT(ingredient);
             for (int i = 1; i < recipe.ingredients.size(); i++)
                 matches |= recipe.ingredients.get(i).contains(ingredient);
@@ -222,10 +227,10 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
         return stack;
     }
 
-    private static List<Object> ingredients(RecipeFillDrink recipe, ItemStack empty)
+    private static List<Object> ingredients(RecipeFillDrink recipe, ItemStack input)
     {
         List<Object> ingredients = new ArrayList<>();
-        ingredients.add(empty.copy());
+        ingredients.add(input.copy());
         ingredients.addAll(recipe.recipeItems);
         return ingredients;
     }
@@ -251,10 +256,10 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
     {
         private final int amount;
 
-        private DrinkRecipe(RecipeFillDrink recipe, ItemStack empty, ItemStack filled)
+        private DrinkRecipe(RecipeFillDrink recipe, ItemStack input, ItemStack filled, int amount)
         {
-            super(ingredients(recipe, empty), filled.copy());
-            amount = recipe.getFluidOutput().amount;
+            super(ingredients(recipe, input), filled.copy());
+            this.amount = amount;
         }
     }
 

@@ -1,5 +1,6 @@
 package ivorius.psychedelicraft.nei;
 
+import codechicken.nei.NEIClientConfig;
 import codechicken.nei.api.API;
 import codechicken.nei.api.IConfigureNEI;
 import codechicken.nei.event.NEIConfigsLoadedEvent;
@@ -20,6 +21,7 @@ public class NEIPsychedelicraftConfig implements IConfigureNEI
     public void loadConfig()
     {
         register(new DryingRecipeHandler(), new ItemStack(PSBlocks.dryingTable), new ItemStack(PSBlocks.dryingTableIron));
+        register(new MashingRecipeHandler(), new ItemStack(PSItems.itemMashTub));
         register(new AlcoholRecipeHandler(), new ItemStack(PSItems.itemMashTub), new ItemStack(PSItems.itemDistillery),
                 new ItemStack(PSItems.itemBarrel, 1, 0), new ItemStack(PSItems.itemBarrel, 1, 1),
                 new ItemStack(PSItems.itemBarrel, 1, 2), new ItemStack(PSItems.itemBarrel, 1, 3),
@@ -44,14 +46,27 @@ public class NEIPsychedelicraftConfig implements IConfigureNEI
     {
         DrinkRecipeHandler.install();
         FilledContainerShapedHandler.install();
+        // Show processing recipes before incidental uses like furnace fuel.
+        // Respect any explicit ordering by handler name or overlay ID.
+        prefer(new MashingRecipeHandler(), -3);
+        prefer(new AlcoholRecipeHandler(), -2);
+        prefer(new SlurryRecipeHandler(), -1);
+        prefer(new DryingRecipeHandler(), -1);
         // The initial handler-info event runs before NEI discovers plugins.
         handlerInfo(new NEIRegisterHandlerInfosEvent());
+    }
+
+    private static void prefer(PsycheRecipeHandler handler, int order)
+    {
+        if (!NEIClientConfig.handlerOrdering.containsKey(handler.getHandlerId()))
+            NEIClientConfig.handlerOrdering.putIfAbsent(handler.getOverlayIdentifier(), order);
     }
 
     @SubscribeEvent
     public void handlerInfo(NEIRegisterHandlerInfosEvent event)
     {
         info(event, DryingRecipeHandler.class, new ItemStack(PSBlocks.dryingTable));
+        info(event, MashingRecipeHandler.class, new ItemStack(PSItems.itemMashTub));
         info(event, AlcoholRecipeHandler.class, new ItemStack(PSItems.itemBarrel), AlcoholRecipeHandler.ROUTE_HEIGHT);
         info(event, SlurryRecipeHandler.class, new ItemStack(PSItems.itemMashTub));
         info(event, HarvestingRecipeHandler.class, new ItemStack(PSItems.wineGrapes), HarvestingRecipeHandler.HARVEST_HEIGHT);

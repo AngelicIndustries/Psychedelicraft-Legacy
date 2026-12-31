@@ -16,7 +16,9 @@ import net.minecraftforge.fluids.FluidStack;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Created by lukas on 25.11.14.
@@ -39,6 +41,8 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
 
     public final List<NamedAlcohol> names = new ArrayList<>();
     public final List<AlcoholIcon> alcIcons = new ArrayList<>();
+    private final Map<String, String> drinkTextures = new HashMap<>();
+    private Map<String, IIcon> drinkIcons;
 
     private DrinkTypes drinkTypes = DrinkTypes.builder(DrinkType.ROOT);
 
@@ -100,6 +104,12 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     public void addIcon(IntegerRange fermentationRange, IntegerRange maturationRange, IntegerRange distillationRange, String stillIconName, String flowingIconName)
     {
         alcIcons.add(new AlcoholIcon(fermentationRange, maturationRange, distillationRange, stillIconName, flowingIconName));
+    }
+
+    /** Named drinks can also depend on acetification, which the legacy icon ranges do not track. */
+    public void addDrinkIcon(DrinkType drink, String texture)
+    {
+        drinkTextures.put(drink.name, Psychedelicraft.modBase + texture);
     }
 
     public int getMatureColor()
@@ -360,6 +370,15 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
         }
         else if (textureType == TEXTURE_TYPE_BLOCK)
         {
+            if (!drinkTextures.isEmpty())
+            {
+                drinkIcons = new HashMap<>();
+                for (Map.Entry<String, String> texture : drinkTextures.entrySet())
+                {
+                    drinkIcons.put(texture.getKey(), iconRegister.registerIcon(texture.getValue() + "_still"));
+                    iconRegister.registerIcon(texture.getValue() + "_flow");
+                }
+            }
             for (AlcoholIcon icon : alcIcons)
             {
                 icon.stillIcon = icon.stillIconName != null ? iconRegister.registerIcon(icon.stillIconName) : null;
@@ -384,6 +403,13 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public IIcon getIcon(FluidStack stack)
     {
+        if (drinkIcons != null)
+        {
+            IIcon icon = drinkIcons.get(getDrinkType(stack).name);
+            if (icon != null)
+                return icon;
+        }
+
         AlcoholIcon specialIcon = getSpecialIcon(stack);
         if (specialIcon != null)
             return specialIcon.stillIcon;

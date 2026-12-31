@@ -9,6 +9,7 @@ import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.fluids.FluidDistillable;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
 import ivorius.psychedelicraft.fluids.FluidSlurry;
+import ivorius.psychedelicraft.fluids.PSFluids;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
@@ -16,10 +17,12 @@ import mcp.mobius.waila.api.IWailaRegistrar;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
@@ -73,6 +76,29 @@ public class WailaPsychedelicraft implements IWailaDataProvider
         info.setInteger("Duration", duration);
     }
 
+    private static void woodenVat(TileEntityMashTub vat, FluidStack fluid, NBTTagCompound info)
+    {
+        NBTTagList solids = new NBTTagList();
+        if (vat.solidContents != null)
+            solids.appendTag(vat.solidContents.writeToNBT(new NBTTagCompound()));
+        for (ItemStack stack : vat.getIngredients())
+            solids.appendTag(stack.writeToNBT(new NBTTagCompound()));
+        if (solids.tagCount() > 0)
+            info.setTag("Solids", solids);
+
+        if (vat.isMashing())
+            process(info, "mash", vat.getMashTime(), vat.getMashDuration());
+        else if (fluid != null && fluid.getFluid() instanceof FluidFermentable)
+        {
+            String action = "ferment";
+            if (fluid.getFluid() instanceof FluidSlurry)
+                action = "harden";
+            else if (fluid.getFluid() instanceof FluidAlcohol && isFermented(fluid))
+                action = fluid.getFluid() == PSFluids.alcTomato ? "ketchup" : "acetify";
+            process(info, action, vat.timeFermented, vat.getNeededFermentationTime());
+        }
+    }
+
     private static void fluidMachine(TileEntity machine, NBTTagCompound info)
     {
         FluidTankInfo[] tanks = ((IFluidHandler) machine).getTankInfo(ForgeDirection.UNKNOWN);
@@ -80,19 +106,13 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             return;
         FluidStack fluid = tanks[0].fluid;
         info.setInteger("Capacity", tanks[0].capacity);
-        if (machine instanceof TileEntityMashTub && ((TileEntityMashTub) machine).solidContents != null)
-            info.setTag("Solid", ((TileEntityMashTub) machine).solidContents.writeToNBT(new NBTTagCompound()));
+        if (machine instanceof TileEntityMashTub)
+            woodenVat((TileEntityMashTub) machine, fluid, info);
         if (fluid == null || fluid.amount <= 0)
             return;
         info.setTag("Fluid", fluid.writeToNBT(new NBTTagCompound()));
 
-        if (machine instanceof TileEntityMashTub && fluid.getFluid() instanceof FluidFermentable)
-        {
-            String process = fluid.getFluid() instanceof FluidSlurry ? "harden"
-                    : fluid.getFluid() instanceof FluidAlcohol && isFermented(fluid) ? "acetify" : "ferment";
-            process(info, process, ((TileEntityMashTub) machine).timeFermented, ((FluidFermentable) fluid.getFluid()).fermentationTime(fluid, true));
-        }
-        else if (machine instanceof TileEntityBarrel && fluid.getFluid() instanceof FluidFermentable)
+        if (machine instanceof TileEntityBarrel && fluid.getFluid() instanceof FluidFermentable)
         {
             int time = ((FluidFermentable) fluid.getFluid()).fermentationTime(fluid, false);
             if (time < 0 && fluid.getFluid() instanceof FluidAlcohol && ((FluidAlcohol) fluid.getFluid()).getFermentation(fluid) == 0)
@@ -166,17 +186,21 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             return tooltip;
         }
 
-        if (info.hasKey("Solid"))
+        if (info.hasKey("Solids"))
         {
-            ItemStack solid = ItemStack.loadItemStackFromNBT(info.getCompoundTag("Solid"));
-            if (solid != null)
-                tooltip.add(text("waila.psychedelicraft.holds", solid.stackSize + " " + solid.getDisplayName()));
+            NBTTagList solids = info.getTagList("Solids", Constants.NBT.TAG_COMPOUND);
+            for (int i = 0; i < solids.tagCount(); i++)
+            {
+                ItemStack solid = ItemStack.loadItemStackFromNBT(solids.getCompoundTagAt(i));
+                if (solid != null)
+                    tooltip.add(text("waila.psychedelicraft.holds", solid.stackSize + "x " + solid.getDisplayName()));
+            }
         }
 
         FluidStack fluid = info.hasKey("Fluid") ? FluidStack.loadFluidStackFromNBT(info.getCompoundTag("Fluid")) : null;
         if (fluid == null)
         {
-            if (info.hasKey("Capacity") && !info.hasKey("Solid"))
+            if (info.hasKey("Capacity") && !info.hasKey("Solids"))
                 tooltip.add(text("waila.psychedelicraft.empty"));
             return tooltip;
         }

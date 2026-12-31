@@ -23,6 +23,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.FluidContainerRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
 
@@ -70,7 +71,7 @@ public class BlockMashTub extends IvBlockMultiblock
         if (tileEntity instanceof TileEntityMashTub)
         {
             TileEntityMashTub tileEntityMashTub = (TileEntityMashTub) tileEntity;
-            FluidStack fluidStack = tileEntityMashTub.drain(ForgeDirection.DOWN, TileEntityMashTub.MASH_TUB_CAPACITY, true);
+            FluidStack fluidStack = tileEntityMashTub.drainOnBreak();
             ItemStack stack = new ItemStack(this);
 
             if (fluidStack != null && fluidStack.amount > 0)
@@ -81,30 +82,142 @@ public class BlockMashTub extends IvBlockMultiblock
     }
 
     @Override
+    public void parentBlockDropItemContents(World world, IvTileEntityMultiBlock tileEntity, int x, int y, int z, Block block, int metadata)
+    {
+        if (tileEntity instanceof TileEntityMashTub)
+        {
+            for (ItemStack stack : ((TileEntityMashTub) tileEntity).removeSolidsOnBreak())
+                dropBlockAsItem(world, x, y, z, stack);
+        }
+    }
+
+    @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float par7, float par8, float par9)
     {
         TileEntity tileEntity = getValidatedTotalParent(this, world, x, y, z);
-        if (tileEntity instanceof TileEntityMashTub)
+        if (!(tileEntity instanceof TileEntityMashTub))
+            return false;
+
+        // Consume the click on both sides so a bucket or drink doesn't also get used in air.
+        if (world.isRemote)
+            return true;
+
+        TileEntityMashTub vat = (TileEntityMashTub) tileEntity;
+        ItemStack held = player.getHeldItem();
+        if (player.isSneaking())
         {
-            if (!world.isRemote)
-            {
-                TileEntityMashTub tileEntityMashTub = (TileEntityMashTub) tileEntity;
-                if (tileEntityMashTub.solidContents != null)
-                {
-                    dropBlockAsItem(world, x, y, z, tileEntityMashTub.solidContents);
-                    tileEntityMashTub.solidContents = null;
-
-                    world.markBlockForUpdate(tileEntityMashTub.xCoord, tileEntityMashTub.yCoord, tileEntityMashTub.zCoord);
-                    tileEntity.markDirty();
-                }
-                else
-                    player.openGui(Psychedelicraft.instance, PSGuiHandler.woodenVatContainerID, world, tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
-            }
-
+            player.openGui(Psychedelicraft.instance, PSGuiHandler.woodenVatContainerID, world, vat.xCoord, vat.yCoord, vat.zCoord);
             return true;
         }
+        if (vat.isMashing())
+            return true;
 
-        return false;
+        if (held == null)
+        {
+            for (ItemStack stack : vat.takeSolids())
+                giveOrDrop(player, vat, stack);
+        }
+        else if (held.getItem() instanceof IFluidContainerItem || FluidContainerRegistry.isContainer(held))
+        {
+            ItemStack single = held.copy();
+            single.stackSize = 1;
+            IFluidContainerItem container = single.getItem() instanceof IFluidContainerItem ? (IFluidContainerItem) single.getItem() : null;
+            FluidStack contents = container == null ? FluidContainerRegistry.getFluidForFilledItem(single) : container.getFluid(single);
+            boolean pouring = contents != null && contents.amount > 0;
+            ItemStack result = pouring ? fillVat(vat, single, container, contents) : fillContainer(vat, single, container);
+            if (result == null)
+                return true;
+
+            if (player.capabilities.isCreativeMode)
+            {
+                // Keep the source in creative, but let players collect a sample.
+                if (!pouring)
+                    giveOrDrop(player, vat, result);
+            }
+            else if (held.stackSize == 1)
+                player.inventory.setInventorySlotContents(player.inventory.currentItem, result);
+            else
+            {
+                held.stackSize--;
+                giveOrDrop(player, vat, result);
+            }
+            world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, "game.neutral.swim.splash", 0.5f, 1.0f);
+        }
+        else if (vat.addIngredient(held) && !player.capabilities.isCreativeMode)
+            player.inventory.decrStackSize(player.inventory.currentItem, 1);
+
+        // Vanilla suppresses updates for other slots while handling the placement packet.
+        player.openContainer.detectAndSendChanges();
+        return true;
+    }
+
+    private static void giveOrDrop(EntityPlayer player, TileEntityMashTub vat, ItemStack stack)
+    {
+        if (!player.capabilities.isCreativeMode || player.inventory.getFirstEmptyStack() >= 0)
+            player.inventory.addItemStackToInventory(stack);
+        if (stack.stackSize <= 0)
+            return;
+
+        // Leave overflow on the rim, outside the vat's ingredient pickup area.
+        double[] center = vat.getActiveCenterCoords();
+        double dx = player.posX - center[0];
+        double dz = player.posZ - center[2];
+        double x = Math.abs(dx) >= Math.abs(dz) ? Math.copySign(0.97, dx) : 0;
+        double z = Math.abs(dx) < Math.abs(dz) ? Math.copySign(0.97, dz) : 0;
+        EntityItem drop = new EntityItem(player.worldObj, center[0] + x, center[1] + 0.7, center[2] + z, stack);
+        drop.motionX = drop.motionZ = 0;
+        player.worldObj.spawnEntityInWorld(drop);
+    }
+
+    private static ItemStack fillVat(TileEntityMashTub vat, ItemStack single, IFluidContainerItem container, FluidStack contents)
+    {
+        int accepted = vat.fill(ForgeDirection.UP, contents, false);
+        if (accepted <= 0)
+            return null;
+
+        if (container != null)
+        {
+            contents = container.drain(single, accepted, true);
+            if (contents == null || contents.amount <= 0 || contents.amount > accepted)
+                return null;
+        }
+        else
+        {
+            // Fixed containers must empty completely. Forge 1.7 uses a bucket as
+            // the placeholder for items that have no empty form.
+            if (accepted != contents.amount)
+                return null;
+            ItemStack empty = FluidContainerRegistry.drainFluidContainer(single);
+            ItemStack refilled = FluidContainerRegistry.fillFluidContainer(contents, empty);
+            if (refilled == null || !single.isItemEqual(refilled))
+                return null;
+            single = empty;
+        }
+        return vat.fill(ForgeDirection.UP, contents, true) == contents.amount ? single : null;
+    }
+
+    private static ItemStack fillContainer(TileEntityMashTub vat, ItemStack single, IFluidContainerItem container)
+    {
+        FluidStack available = vat.drain(ForgeDirection.UP, TileEntityMashTub.MASH_TUB_CAPACITY, false);
+        if (available == null || available.amount <= 0)
+            return null;
+
+        int amount;
+        if (container != null)
+            amount = container.fill(single, available, true);
+        else
+        {
+            single = FluidContainerRegistry.fillFluidContainer(available, single);
+            FluidStack filled = FluidContainerRegistry.getFluidForFilledItem(single);
+            if (!available.isFluidEqual(filled))
+                return null;
+            amount = filled.amount;
+        }
+        if (amount <= 0 || amount > available.amount)
+            return null;
+
+        FluidStack drained = vat.drain(ForgeDirection.UP, amount, true);
+        return drained != null && drained.amount == amount ? single : null;
     }
 
     @Override

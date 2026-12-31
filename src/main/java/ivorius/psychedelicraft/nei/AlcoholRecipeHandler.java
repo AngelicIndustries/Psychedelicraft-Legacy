@@ -3,6 +3,7 @@ package ivorius.psychedelicraft.nei;
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.GuiRecipe;
+import codechicken.nei.recipe.IUsageHandler;
 import codechicken.nei.recipe.StackInfo;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.fluids.PSFluids;
@@ -14,6 +15,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -57,7 +59,7 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
             for (DrinkRoutes.Route route : DrinkRoutes.named(alcohol))
                 groups.computeIfAbsent(route.shape(), shape -> new ArrayList<>()).add(route);
         for (List<DrinkRoutes.Route> group : groups.values())
-            arecipes.add(new RouteRecipe(group));
+            arecipes.add(new RouteRecipe(group, null));
     }
 
     @Override
@@ -70,7 +72,33 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
         if (StackInfo.isFluidDisplayItem(result))
             addAll(DrinkRoutes.named((FluidAlcohol) fluid.getFluid()));
         else
-            add(DrinkRoutes.to(fluid));
+        {
+            DrinkRoutes.Route route = DrinkRoutes.to(fluid);
+            // NEI prioritizes an exact NBT match. End on the queried drink so
+            // R opens the brewing instructions even for a partly filled cup.
+            if (route != null)
+                arecipes.add(new RouteRecipe(Collections.singletonList(route), result));
+        }
+    }
+
+    @Override
+    public IUsageHandler getUsageAndCatalystHandler(String inputId, Object... ingredients)
+    {
+        IUsageHandler handler = super.getUsageAndCatalystHandler(inputId, ingredients);
+        if (handler instanceof AlcoholRecipeHandler && "item".equals(inputId)
+                && ingredients.length > 0 && ingredients[0] instanceof ItemStack)
+        {
+            ItemStack machine = (ItemStack) ingredients[0];
+            if (FilledContainerShapedHandler.contents(machine) == null
+                    && (machine.getItem() == PSItems.itemBarrel || machine.getItem() == PSItems.itemDistillery))
+            {
+                DrinkRoutes.Action action = machine.getItem() == PSItems.itemBarrel
+                        ? DrinkRoutes.Action.MATURE : DrinkRoutes.Action.DISTILL;
+                ((AlcoholRecipeHandler) handler).arecipes.removeIf(recipe ->
+                        ((RouteRecipe) recipe).current().stages.stream().noneMatch(stage -> stage.action == action));
+            }
+        }
+        return handler;
     }
 
     @Override
@@ -88,17 +116,7 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
     private void addAll(List<DrinkRoutes.Route> routes)
     {
         for (DrinkRoutes.Route route : routes)
-            add(route);
-    }
-
-    private void add(DrinkRoutes.Route route)
-    {
-        if (route != null && route.stages.size() <= 3)
-        {
-            List<DrinkRoutes.Route> single = new ArrayList<>();
-            single.add(route);
-            arecipes.add(new RouteRecipe(single));
-        }
+            arecipes.add(new RouteRecipe(Collections.singletonList(route), null));
     }
 
     @Override
@@ -110,7 +128,7 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
         for (int i = 0; i <= route.stageCount; i++)
             GuiDraw.drawTexturedModalRect(route.slotX(i) - 1, SLOT_Y - 1, 55, 16, 18, 18);
         for (int i = 0; i < route.stageCount; i++)
-            GuiDraw.drawTexturedModalRect(route.arrowX(i), SLOT_Y, 79, 34, 24, 16);
+            GuiDraw.drawTexturedModalRect(route.arrowX(i), SLOT_Y, 103 - route.arrowWidth(), 34, route.arrowWidth(), 16);
     }
 
     @Override
@@ -121,15 +139,14 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
 
         GuiDraw.changeTexture(FURNACE);
         for (int i = 0; i < route.stageCount; i++)
-            drawProgressBar(route.arrowX(i), SLOT_Y, 176, 14, 24, 16, 40, 0);
+            drawProgressBar(route.arrowX(i), SLOT_Y, 200 - route.arrowWidth(), 14, route.arrowWidth(), 16, 40, 0);
 
-        FluidStack result = PSFluids.getFluid(route.getResult().item);
-        if (result != null)
-            font.drawString(font.trimStringToWidth(result.getLocalizedName(), 162), 2, 1, 0x404040);
+        FluidStack result = route.current().result();
+        font.drawString(font.trimStringToWidth(result.getLocalizedName(), 162), 2, 1, 0x404040);
         for (int i = 0; i < route.stageCount; i++)
         {
-            String count = "x" + route.first.stages.get(i).count;
-            font.drawString(count, route.arrowX(i) + 12 - font.getStringWidth(count) / 2, TEXT_Y, 0x404040);
+            String count = "x" + route.current().stages.get(i).count;
+            font.drawString(count, route.arrowX(i) + route.arrowWidth() / 2 - font.getStringWidth(count) / 2, TEXT_Y, 0x404040);
         }
     }
 
@@ -138,15 +155,16 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
     {
         RouteRecipe route = (RouteRecipe) arecipes.get(recipe);
         for (int i = 0; i < route.stageCount; i++)
-            if (mouseOver(gui, recipe, route.arrowX(i), TEXT_Y, 24, SLOT_Y + 16 - TEXT_Y))
-                stageTooltip(route.first.stages.get(i), tooltip);
+            if (mouseOver(gui, recipe, route.arrowX(i), TEXT_Y, route.arrowWidth(), SLOT_Y + 16 - TEXT_Y))
+                stageTooltip(route.current().stages.get(i), tooltip);
         return super.handleTooltip(gui, tooltip, recipe);
     }
-
 
     private static void stageTooltip(DrinkRoutes.Stage stage, List<String> tooltip)
     {
         String action = stage.action.name().toLowerCase(Locale.ROOT);
+        if (stage.action == DrinkRoutes.Action.ACETIFY && stage.result.getFluid() == PSFluids.alcTomato)
+            action = "ketchup";
         tooltip.add(text("nei.psychedelicraft.route." + action));
         if (stage.action == DrinkRoutes.Action.DISTILL)
         {
@@ -184,18 +202,23 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
 
     private class RouteRecipe extends CachedRecipe
     {
-        private final DrinkRoutes.Route first;
+        private final List<DrinkRoutes.Route> routes;
         private final int stageCount;
         /** The liquid before the first step and after each one, one bottle per route. */
         private final List<PositionedStack> drinks = new ArrayList<>();
         private final List<PositionedStack> others = new ArrayList<>();
 
-        private RouteRecipe(List<DrinkRoutes.Route> routes)
+        private RouteRecipe(List<DrinkRoutes.Route> routes, ItemStack target)
         {
-            first = routes.get(0);
-            stageCount = first.stages.size();
+            this.routes = routes;
+            stageCount = routes.get(0).stages.size();
             for (int i = 0; i <= stageCount; i++)
             {
+                if (i == stageCount && target != null)
+                {
+                    drinks.add(new PositionedStack(target.copy(), slotX(i), SLOT_Y, false));
+                    continue;
+                }
                 List<ItemStack> bottles = new ArrayList<>();
                 for (DrinkRoutes.Route route : routes)
                     bottles.add(bottle(i == 0 ? route.start : route.stages.get(i - 1).result));
@@ -203,17 +226,28 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
             }
             others.addAll(drinks.subList(1, stageCount));
             for (int i = 0; i < stageCount; i++)
-                others.add(new PositionedStack(vessel(first.stages.get(i).action), arrowX(i) + 4, VESSEL_Y, false));
+                others.add(new PositionedStack(vessel(routes.get(0).stages.get(i).action), arrowX(i) + (arrowWidth() - 16) / 2, VESSEL_Y, false));
+        }
+
+        private DrinkRoutes.Route current()
+        {
+            return routes.get(cycleticks / 20 % routes.size());
         }
 
         private int slotX(int index)
         {
-            return (166 - 16 - STAGE_WIDTH * stageCount) / 2 + index * STAGE_WIDTH;
+            int width = stageCount == 4 ? 37 : STAGE_WIDTH;
+            return (166 - 16 - width * stageCount) / 2 + index * width;
+        }
+
+        private int arrowWidth()
+        {
+            return stageCount == 4 ? 17 : 24;
         }
 
         private int arrowX(int index)
         {
-            return slotX(index) + 20;
+            return slotX(index) + (stageCount == 4 ? 18 : 20);
         }
 
         /** Every bottle shows the same route, so they change together. */

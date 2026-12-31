@@ -62,6 +62,8 @@ public class PSConfig
     public static final FluidAlcohol.TickInfo alcInfoPineapple = new FluidAlcohol.TickInfo();
     public static final FluidAlcohol.TickInfo alcInfoBanana = new FluidAlcohol.TickInfo();
     public static final FluidAlcohol.TickInfo alcInfoMilk = new FluidAlcohol.TickInfo();
+    public static final FluidAlcohol.TickInfo alcInfoAgave = new FluidAlcohol.TickInfo();
+    public static final FluidAlcohol.TickInfo alcInfoTomato = new FluidAlcohol.TickInfo();
 
     public static int slurryHardeningTime;
 
@@ -90,7 +92,7 @@ public class PSConfig
             genTobacco = config.get(CATEGORY_BALANCING, "generateTobacco", true).getBoolean();
             genCoffea = config.get(CATEGORY_BALANCING, "generateCoffea", true).getBoolean();
             genCoca = config.get(CATEGORY_BALANCING, "generateCoca", true).getBoolean();
-            genPeyote = config.get(CATEGORY_BALANCING, "generatePeyote", true).getBoolean();
+            genPeyote = config.get(CATEGORY_BALANCING, "generatePeyote", true, "Generate peyote and agave.").getBoolean();
             genDimensions = config.get(CATEGORY_BALANCING, "generationDimensions", new int[]{0}, "Dimension IDs where plants and juniper trees generate.").getIntList();
 
             dungeonChests = config.get(CATEGORY_BALANCING, "dungeonChests", true).getBoolean();
@@ -114,8 +116,10 @@ public class PSConfig
             readTickInfo(alcInfoPineapple, "pineapple", MINUTE * 40, MINUTE * 40, MINUTE * 30, MINUTE * 30, config);
             readTickInfo(alcInfoBanana, "banana", MINUTE * 40, MINUTE * 40, MINUTE * 30, MINUTE * 30, config);
             readTickInfo(alcInfoMilk, "milk", MINUTE * 40, MINUTE * 40, MINUTE * 30, MINUTE * 30, config);
+            readTickInfo(alcInfoAgave, "agave", MINUTE * 30, MINUTE * 80, MINUTE * 40, MINUTE * 90, config);
+            readTickInfo(alcInfoTomato, "tomato", MINUTE * 40, MINUTE * 40, MINUTE * 30, MINUTE * 30, config);
 
-            slurryHardeningTime = config.get(CATEGORY_BALANCING, "slurryHardeningTime", MINUTE * 30, "The amount of ticks slurry needs to sit in a vat to harden to dirt.").getInt();
+            slurryHardeningTime = config.get(CATEGORY_BALANCING, "slurryHardeningTime", MINUTE * 30, "Ticks until slurry separates into water and mud, or dirt if mud is unavailable.").getInt();
 
             distortOutgoingMessages = config.getBoolean("distortOutgoingMessages", CATEGORY_BALANCING, true, "Whether the mod should distort chat messages when drugs have been consumed ('slurred speech').");
         }
@@ -128,7 +132,8 @@ public class PSConfig
         tickInfo.ticksPerFermentation = config.get(CATEGORY_BALANCING, fluidName + "_ticksPerFermentation", defaultFermentation, String.format("Time until %s wort ferments to the next step.", fluidName)).getInt();
         tickInfo.ticksPerDistillation = config.get(CATEGORY_BALANCING, fluidName + "_ticksPerDistillation", defaultDistillation, String.format("Time until %s distills to the next step.", fluidName)).getInt();
         tickInfo.ticksPerMaturation = config.get(CATEGORY_BALANCING, fluidName + "_ticksPerMaturation", defaultMaturation, String.format("Time until %s matures to the next step.", fluidName)).getInt();
-        tickInfo.ticksUntilAcetification = config.get(CATEGORY_BALANCING, fluidName + "_ticksUntilAcetification", defaultAcetification, String.format("Time until %s acetifies to form vinegar. Enter -1 to disable.", fluidName)).getInt();
+        String result = "tomato".equals(fluidName) ? "ketchup" : "vinegar";
+        tickInfo.ticksUntilAcetification = config.get(CATEGORY_BALANCING, fluidName + "_ticksUntilAcetification", defaultAcetification, String.format("Time until %s acetifies to form %s. Enter -1 to disable.", fluidName, result)).getInt();
     }
 
     public static void readHasBGM(String drugName, Configuration config)

@@ -25,7 +25,7 @@ public class PouringRecipeHandler extends PsycheRecipeHandler
 
     private static Item[] cups()
     {
-        return new Item[]{PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice};
+        return new Item[]{PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.shotGlass};
     }
 
     /** A bottle of each colour, full of the fluid. */
@@ -89,8 +89,11 @@ public class PouringRecipeHandler extends PsycheRecipeHandler
             bottle.stackSize = 1;
             for (Item cup : cups()) add(Collections.singletonList(bottle), cup);
         }
-        else for (Item cup : cups())
-            if (ingredient.getItem() == cup) add(bottles(example()), cup);
+        else if (FilledContainerShapedHandler.contents(ingredient) == null)
+        {
+            for (Item cup : cups())
+                if (ingredient.getItem() == cup) add(bottles(example()), cup);
+        }
     }
 
     @Override

@@ -84,6 +84,13 @@ public final class DrinkRoutes
         return alcohols;
     }
 
+    // Predicates are ordered for naming. In NEI show the shortest processes
+    // first and keep vinegar after drinks that can still be aged or distilled.
+    private static final Comparator<Route> PROCESS_ORDER = Comparator
+            .comparing((Route route) -> route.alcohol().getDrinkType(route.result()).isVinegar())
+            .thenComparingInt(route -> route.stages.size())
+            .thenComparingInt(route -> route.stages.stream().mapToInt(stage -> stage.count).sum());
+
     /** One route to each of the liquid's named drinks. */
     public static List<Route> named(FluidAlcohol alcohol)
     {
@@ -95,6 +102,7 @@ public final class DrinkRoutes
             if (route != null && alcohol.getDrinkType(route.result()) == variant.type)
                 routes.add(route);
         }
+        routes.sort(PROCESS_ORDER);
         return routes;
     }
 
@@ -133,6 +141,7 @@ public final class DrinkRoutes
             if (route != null && alcohol.getDrinkType(route.result()) == variant.type)
                 routes.add(route);
         }
+        routes.sort(PROCESS_ORDER);
         return routes;
     }
 

@@ -71,7 +71,8 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
     @Override
     public void updateAsCustomContainer()
     {
-        transferLiquid(currentlyDrainingItem, drainSpeedPerTick);
+        if (!tileEntity.getWorldObj().isRemote && !tileEntity.isInvalid())
+            transferLiquid(currentlyDrainingItem, drainSpeedPerTick);
     }
 
     public int transferLiquid(boolean drainItem, int drainSpeed)
@@ -83,7 +84,11 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
             if (drainItem)
             {
                 FluidStack drainedSim = fluidContainerItem.drain(ioStack, drainSpeed, false);
+                if (drainedSim == null || drainedSim.amount <= 0)
+                    return 0;
                 int maxFill = fluidHandler.fill(side, drainedSim, false);
+                if (maxFill <= 0)
+                    return 0;
 
                 FluidStack drained = fluidContainerItem.drain(ioStack, maxFill, true);
                 return fluidHandler.fill(side, drained, true);
@@ -91,7 +96,11 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
             else
             {
                 FluidStack drainedSim = fluidHandler.drain(side, drainSpeed, false);
+                if (drainedSim == null || drainedSim.amount <= 0)
+                    return 0;
                 int maxFill = fluidContainerItem.fill(ioStack, drainedSim, false);
+                if (maxFill <= 0)
+                    return 0;
 
                 FluidStack drained = fluidHandler.drain(side, maxFill, true);
                 return fluidContainerItem.fill(ioStack, drained, true);
@@ -156,16 +165,7 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
                     return null;
                 }
 
-                if (itemstack1.hasTagCompound() && itemstack1.stackSize == 1)
-                {
-                    ((Slot) this.inventorySlots.get(0)).putStack(itemstack1.copy());
-                    itemstack1.stackSize = 0;
-                }
-                else if (itemstack1.stackSize >= 1)
-                {
-                    ((Slot) this.inventorySlots.get(0)).putStack(new ItemStack(itemstack1.getItem(), 1, itemstack1.getItemDamage()));
-                    --itemstack1.stackSize;
-                }
+                ((Slot) this.inventorySlots.get(0)).putStack(itemstack1.splitStack(1));
             }
 
             if (itemstack1.stackSize == 0)

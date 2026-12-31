@@ -27,6 +27,9 @@ public final class DrinkType
     public static final DrinkType BEER = of("beer");
     public static final DrinkType BASI = of("basi");
     public static final DrinkType RUM = of("rum");
+    public static final DrinkType MEZCAL = of("mezcal");
+    public static final DrinkType TEQUILA = of("tequila");
+    public static final DrinkType KETCHUP = of("ketchup");
 
     public static final String YOUNG = "young";
     public static final String HARD = "hard";
@@ -38,6 +41,8 @@ public final class DrinkType
     public static final String SLIGHTLY_AGED = "slightly_aged";
     public static final String WELL_AGED = "well_aged";
     public static final String WINE_VARIANT = "wine";
+    public static final String BLANCO = "blanco";
+    public static final String REPOSADO = "reposado";
 
     /** The drink's lang key part. Empty means the liquid's own name. */
     public final String name;

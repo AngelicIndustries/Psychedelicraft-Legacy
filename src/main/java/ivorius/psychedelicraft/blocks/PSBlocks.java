@@ -33,6 +33,7 @@ public class PSBlocks
     public static Block coffea;
 
     public static Block peyote;
+    public static Block agavePlant;
     public static Block riftJar;
     public static Block glitched;
 

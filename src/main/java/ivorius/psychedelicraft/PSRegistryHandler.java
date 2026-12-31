@@ -68,6 +68,10 @@ public class PSRegistryHandler
         GameRegistry.registerItem(glassChalice, "glassChalice", Psychedelicraft.MODID);
         glassChalice.setCreativeTab(Psychedelicraft.drinksTab);
 
+        shotGlass = (ItemCup) new ItemCupWithLiquid(40).setUnlocalizedName("shotGlass").setTextureName(modBase + "shotGlass");
+        GameRegistry.registerItem(shotGlass, "shot_glass", Psychedelicraft.MODID);
+        shotGlass.setCreativeTab(Psychedelicraft.drinksTab);
+
         bottle = (ItemBottleDrinkable) new ItemBottleDrinkable(MILLIBUCKETS_PER_LITER * 2).setUnlocalizedName("pscBottle").setTextureName(modBase + "bottle");
         GameRegistry.registerItem(bottle, "bottle", Psychedelicraft.MODID);
         bottle.setCreativeTab(Psychedelicraft.drinksTab);
@@ -322,7 +326,14 @@ public class PSRegistryHandler
         peyoteJoint.setCreativeTab(Psychedelicraft.creativeTab);
         OreDictionary.registerOre(DC_PEYOTE_JOINT, peyoteJoint);
 
-        //----------------------------------------------------------Peyote----------------------------------
+        agavePlant = new BlockAgave().setBlockName("agavePlant").setBlockTextureName(modBase + "agave");
+        GameRegistry.registerBlock(agavePlant, BlockAgave.AgaveItem.class, "agave_plant");
+
+        agaveLeaf = new ItemAgaveLeaf().setUnlocalizedName("agaveLeaf").setTextureName(modBase + "agave_leaf");
+        GameRegistry.registerItem(agaveLeaf, "agave_leaf", Psychedelicraft.MODID);
+        agaveLeaf.setCreativeTab(Psychedelicraft.creativeTab);
+
+        //----------------------------------------------------------Bottle rack----------------------------------
 
         bottleRack = new BlockBottleRack().setHardness(0.5f).setBlockName("bottleRack");
         GameRegistry.registerBlock(bottleRack, ItemBottleRack.class, "bottle_rack");
@@ -586,6 +597,7 @@ public class PSRegistryHandler
         alcMilk.setStillIconName(modBase + "rice_wine_still");
         alcMilk.setFlowingIconName(modBase + "rice_wine_flow");
         FluidRegistry.registerFluid(alcMilk);
+        PSFluids.registerAgaveAndTomato();
 
         coffee = new FluidCoffee("psc_coffee");
         coffee.setDrinkable(true);

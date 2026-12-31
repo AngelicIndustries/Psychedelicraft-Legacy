@@ -3,6 +3,7 @@ package ivorius.psychedelicraft.nei;
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.StackInfo;
+import codechicken.nei.recipe.IUsageHandler;
 import ivorius.psychedelicraft.fluids.PSFluids;
 import ivorius.psychedelicraft.gui.GuiFluid;
 import ivorius.psychedelicraft.items.PSItems;
@@ -74,13 +75,15 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
 
     private static Item[] containers()
     {
-        return new Item[]{PSItems.bottle, PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice};
+        return new Item[]{PSItems.bottle, PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.shotGlass};
     }
 
     /** What empties into a machine: the drink containers, and a wooden vat, where juice and wort are made. */
     private static List<Item> drainSources()
     {
-        return Arrays.asList(PSItems.bottle, PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.itemMashTub);
+        List<Item> sources = new ArrayList<>(Arrays.asList(containers()));
+        sources.add(PSItems.itemMashTub);
+        return sources;
     }
 
     private static boolean isContainer(Item item)
@@ -139,15 +142,19 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     /** Full containers empty into the machine, here {@code target} with its wood type. */
     private void addDrain(Machine machine, FluidStack fluid, ItemStack target, List<Item> sources)
     {
-        ItemStack result = filled(target, fluid);
-        if (result == null) return;
-        List<ItemStack> full = new ArrayList<>();
+        List<ItemStack> full = new ArrayList<>(), results = new ArrayList<>();
         for (Item source : sources)
         {
             ItemStack stack = source == machine.item() ? null : filled(new ItemStack(source), fluid);
-            if (stack != null) full.add(stack);
+            if (stack == null) continue;
+            // A shot transfers 40 mB, not a whole tank. Keep the output in
+            // step with the container currently shown in the input slot.
+            ItemStack result = empty(target);
+            if (((IFluidContainerItem) result.getItem()).fill(result, contents(stack), true) <= 0) continue;
+            full.add(stack);
+            results.add(result);
         }
-        if (!full.isEmpty()) arecipes.add(new BottlingRecipe(machine, true, empty(target), full, Collections.nCopies(full.size(), result)));
+        if (!full.isEmpty()) arecipes.add(new BottlingRecipe(machine, true, empty(target), full, results));
     }
 
     private void addFills(FluidStack fluid, List<ItemStack> empties)
@@ -186,6 +193,24 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     }
 
     @Override
+    public IUsageHandler getUsageAndCatalystHandler(String inputId, Object... ingredients)
+    {
+        if ("item".equals(inputId) && ingredients.length > 0 && ingredients[0] instanceof ItemStack)
+        {
+            ItemStack stack = (ItemStack) ingredients[0];
+            Machine machine = Machine.of(stack.getItem());
+            if (machine != null && contents(stack) == null)
+            {
+                BottlingRecipeHandler handler = new BottlingRecipeHandler();
+                handler.addFill(machine, example(), allContainers());
+                handler.addDrain(machine, example(), stack, drainSources());
+                return handler;
+            }
+        }
+        return super.getUsageAndCatalystHandler(inputId, ingredients);
+    }
+
+    @Override
     public void loadUsageRecipes(ItemStack ingredient)
     {
         if (StackInfo.isFluidDisplayItem(ingredient)) return;
@@ -214,7 +239,10 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         // The top of the machine's screen, above the player's inventory: its icon, slot and tank.
         GuiDraw.changeTexture(bottling.machine.screen);
         GuiDraw.drawTexturedModalRect(0, 0, 5, 5, 166, 76);
-        GuiFluid.drawFluid(bottling.fluid, 1.0f, 55, 66, 108, 57, 4.0f, 2.1111f, 0.0f);
+        ItemStack tank = bottling.drain ? bottling.getResult().item : bottling.icon.item;
+        FluidStack fluid = contents(tank);
+        int capacity = ((IFluidContainerItem) tank.getItem()).getCapacity(tank);
+        GuiFluid.drawFluid(fluid, Math.max(1.0f / 57, (float) fluid.amount / capacity), 55, 66, 108, 57, 4.0f, 2.1111f, 0.0f);
         GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
         // The screen's button.
@@ -222,6 +250,8 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         GuiDraw.drawTexturedModalRect(2, 55, 0, 66, 25, 20);
         GuiDraw.drawTexturedModalRect(27, 55, 175, 66, 25, 20);
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        String amount = String.format("%,d mB", fluid.amount);
+        font.drawStringWithShadow(amount, 109 - font.getStringWidth(amount) / 2, 34, 0xffffff);
         String button = bottling.drain ? "Drain" : "Fill";
         font.drawStringWithShadow(button, 27 - font.getStringWidth(button) / 2, 61, 0xe0e0e0);
 
@@ -233,7 +263,8 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     public void drawExtras(int recipe)
     {
         BottlingRecipe bottling = (BottlingRecipe) arecipes.get(recipe);
-        String note = bottling.drain ? "nei.psychedelicraft.bottling.drain"
+        String note = bottling.machine == Machine.VAT ? (bottling.drain ? "nei.psychedelicraft.bottling.vatDrain" : "nei.psychedelicraft.bottling.vatFill")
+                : bottling.drain ? "nei.psychedelicraft.bottling.drain"
                 : bottling.machine == Machine.BARREL ? "nei.psychedelicraft.bottling.barrel" : "nei.psychedelicraft.bottling.note";
         Minecraft.getMinecraft().fontRenderer.drawSplitString(text(note), 42, 82, 122, 0x404040);
     }
@@ -242,7 +273,6 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     {
         private final Machine machine;
         private final boolean drain;
-        private final FluidStack fluid;
         private final PositionedStack icon;
         private final PositionedStack slot;
         private final PositionedStack result;
@@ -256,7 +286,6 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         {
             this.machine = machine;
             this.drain = drain;
-            this.fluid = contents(results.get(0));
             this.icon = new PositionedStack(icon, 20, 9, false);
             this.slot = new PositionedStack(slot, 20, 35, false);
             this.result = new PositionedStack(results, 20, 82, false);
