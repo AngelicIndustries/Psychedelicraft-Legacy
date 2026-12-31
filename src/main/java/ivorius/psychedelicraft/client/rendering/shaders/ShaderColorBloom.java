@@ -15,7 +15,7 @@ import org.apache.logging.log4j.Logger;
  */
 public class ShaderColorBloom extends IvShaderInstance2D
 {
-    public float[] coloredBloom;
+    public float[] coloredBloom = new float[]{1f, 1f, 1f, 0f};
 
     public ShaderColorBloom(Logger logger)
     {

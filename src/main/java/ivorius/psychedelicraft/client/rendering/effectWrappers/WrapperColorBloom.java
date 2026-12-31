@@ -26,8 +26,8 @@ public class WrapperColorBloom extends ShaderWrapper<ShaderColorBloom>
     {
         DrugProperties drugProperties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
 
-        shaderInstance.coloredBloom = new float[]{1f, 1f, 1f, 0f};
-        if (drugProperties != null)
+        shaderInstance.coloredBloom[3] = 0;
+        if (drugProperties != null && drugProperties.hasActiveDrugs())
             drugProperties.hallucinationManager.applyColorBloom(drugProperties, shaderInstance.coloredBloom, partialTicks);
     }
 

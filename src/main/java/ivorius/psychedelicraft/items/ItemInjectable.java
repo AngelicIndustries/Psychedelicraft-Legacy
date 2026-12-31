@@ -52,7 +52,8 @@ public class ItemInjectable extends ItemFluidContainer implements RenderPassesCu
     @Override
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player)
     {
-        FluidHelper.inject(stack, player, FLUID_PER_INJECTION, true);
+        if (!world.isRemote)
+            FluidHelper.inject(player.capabilities.isCreativeMode ? stack.copy() : stack, player, FLUID_PER_INJECTION, true);
 
         return super.onEaten(stack, world, player);
     }
@@ -95,6 +96,13 @@ public class ItemInjectable extends ItemFluidContainer implements RenderPassesCu
     }
 
     @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced)
+    {
+        super.addInformation(stack, player, lines, advanced);
+        LabProducts.addTooltip(getFluid(stack), lines);
+    }
+
+    @Override
     public void getSubItems(Item item, CreativeTabs tab, List list)
     {
         super.getSubItems(item, tab, list);
@@ -111,7 +119,8 @@ public class ItemInjectable extends ItemFluidContainer implements RenderPassesCu
     public boolean hitEntity(ItemStack stack, EntityLivingBase entityLivingBase, EntityLivingBase par3EntityLivingBase)
     {
         if (!entityLivingBase.worldObj.isRemote && itemRand.nextFloat() < 0.5f)
-            FluidHelper.inject(stack, entityLivingBase, FLUID_PER_INJECTION, true);
+            FluidHelper.inject(par3EntityLivingBase instanceof EntityPlayer && ((EntityPlayer) par3EntityLivingBase).capabilities.isCreativeMode
+                    ? stack.copy() : stack, entityLivingBase, FLUID_PER_INJECTION, true);
 
         return true;
     }

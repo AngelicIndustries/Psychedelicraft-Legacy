@@ -6,7 +6,10 @@ uniform sampler2D texture;
 uniform sampler2D lightmapTex;
 
 uniform sampler2D texFractal0;
+uniform vec4 fractal0TexCoords;
 varying vec2 texFractal0Coords;
+varying vec2 psBandCoords;
+uniform int psSky;
 
 const int GL_LINEAR = 9729;
 const int GL_EXP = 2048;
@@ -23,8 +26,6 @@ uniform int texture2DEnabled;
 uniform vec4 overrideColor;
 uniform int useScreenTexCoords;
 
-uniform int fractal0TexIndex;
-
 uniform vec4 pulses;
 uniform float quickColorRotation;
 uniform float slowColorRotation;
@@ -33,10 +34,8 @@ uniform vec4 worldColorization;
 
 uniform float desaturation;
 uniform float colorIntensification;
+uniform float inversion;
 
-uniform vec3 playerPos;
-
-varying vec3 relativeVertex;
 varying vec3 normalVector;
 varying vec4 projGLPos;
 
@@ -128,16 +127,13 @@ void main()
             gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_Fog.color.rgb, clamp((gl_FogFragCoord - gl_Fog.start) * gl_Fog.scale, 0.0, 1.0));
     }
 
-    if(surfaceFractal > 0.0)
-    {
-        vec4 fractalColor = texture2D(texFractal0, texFractal0Coords);
-        float avg = (fractalColor.r + fractalColor.g + fractalColor.b) / 3.0;
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, getRotatedColor(gl_FragColor.rgb, avg * surfaceFractal), surfaceFractal);
-    }
+    if (psSky == 0)
+        gl_FragColor.rgb = psFractal(gl_FragColor.rgb, texFractal0Coords, texFractal0, fractal0TexCoords, surfaceFractal);
 
-    if(colorSafeMode == 0 && pulses.a > 0.0)
+    float pulseStrength = psSky == 1 ? clamp(psEffects.w, 0.0, 1.0) : pulses.a;
+    if (colorSafeMode == 0 && pulseStrength > 0.0)
     {
-        float pulseA = (sin((gl_FogFragCoord - ticks) / 5.0) - 0.4) * pulses.a;
+        float pulseA = (sin((gl_FogFragCoord - psEffects.x) / 5.0) - 0.4) * pulseStrength;
         if (pulseA > 0.0)
             gl_FragColor.rgb = mix(gl_FragColor.rgb, (gl_FragColor.rgb + 1.0) * pulses.rgb, pulseA);
     }
@@ -154,7 +150,10 @@ void main()
             gl_FragColor.rgb = mix(gl_FragColor.rgb, getIntensifiedColor(gl_FragColor.rgb), colorIntensification);
 
         if (desaturation != 0.0)
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, getDesaturatedColor(gl_FragColor.rgb), desaturation);    
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, getDesaturatedColor(gl_FragColor.rgb), desaturation);
+
+        if (inversion > 0.0)
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0) - gl_FragColor.rgb, inversion);
     }
 
     if(worldColorization.a > 0.0)
@@ -195,6 +194,8 @@ void main()
         gl_FragColor.rgb = mix(gl_FragColor.rgb, harmonizedColor, worldColorization.a);
     }
 
+    if (psSky == 0)
+        gl_FragColor.rgb = psRainbow(gl_FragColor.rgb, psBandCoords);
     gl_FragColor = clamp(gl_FragColor, 0.0, 1.0);
     gl_FragDepth = gl_FragCoord.z * depthMultiplier;
 }

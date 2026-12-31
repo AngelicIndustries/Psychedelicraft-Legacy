@@ -37,7 +37,8 @@ public class ItemBottleDrinkable extends ItemBottle implements ItemPouring
     @Override
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player)
     {
-        FluidHelper.drink(stack, player, ItemCup.FLUID_PER_DRINKING, true);
+        if (!world.isRemote)
+            FluidHelper.drink(player.capabilities.isCreativeMode ? stack.copy() : stack, player, ItemCup.FLUID_PER_DRINKING, true);
 
         return super.onEaten(stack, world, player);
     }
@@ -55,6 +56,13 @@ public class ItemBottleDrinkable extends ItemBottle implements ItemPouring
     public int getMaxItemUseDuration(ItemStack par1ItemStack)
     {
         return 32;
+    }
+
+    @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced)
+    {
+        super.addInformation(stack, player, lines, advanced);
+        LabProducts.addTooltip(getFluid(stack), lines);
     }
 
     @Override

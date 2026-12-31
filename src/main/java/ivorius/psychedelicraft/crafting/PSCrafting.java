@@ -16,6 +16,7 @@ import ivorius.psychedelicraft.items.ItemSmokingPipe;
 import ivorius.psychedelicraft.mods.YeGamolChattels;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemDye;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
@@ -26,6 +27,7 @@ import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 import java.util.List;
 
+import static ivorius.psychedelicraft.blocks.HerbPlants.*;
 import static ivorius.psychedelicraft.blocks.PSBlocks.*;
 import static ivorius.psychedelicraft.blocks.TileEntityMashTub.MASH_TUB_CAPACITY;
 import static ivorius.psychedelicraft.crafting.OreDictionaryConstants.*;
@@ -102,31 +104,41 @@ public class PSCrafting
         addRecipe(new ItemStack(dryingTable), "###", "#R#", '#', DC_PLANK_WOOD, 'R', DC_REDSTONE_DUST);
         addRecipe(new ItemStack(dryingTableIron), "#I#", "IRI", '#', DC_PLANK_WOOD, 'R', DC_REDSTONE_DUST, 'I', DC_IRON_INGOT);
 
-        DryingRegistry.addDryingResult(DC_LEAF_CANNABIS, new ItemStack(driedCannabisLeaves, 3));
-        DryingRegistry.addDryingResult(DC_BUD_CANNABIS, new ItemStack(driedCannabisBuds, 3));
+        DryingRegistry.addDryingResult(DC_LEAF_CANNABIS, new ItemStack(driedCannabisLeaves, 3), 0.6f);
+        DryingRegistry.addDryingResult(DC_BUD_CANNABIS, new ItemStack(driedCannabisBuds, 3), 1f);
         addRecipe(new ItemStack(hashMuffin), "LLL", "#X#", "LLL", 'X', new ItemStack(dye, 1, 3), '#', DC_CROP_WHEAT, 'L', DC_DRIED_CANNABIS_LEAVES);
         addRecipe(new ItemStack(joint), "P", "C", "P", 'P', paper, 'C', driedCannabisBuds);
         pipe.addConsumable(new ItemSmokingPipe.ItemSmokingPipeConsumable(new ItemStack(driedCannabisBuds), new DrugInfluence[]{new DrugInfluence("Cannabis", 20, 0.002, 0.001, 0.25f)}));
         bong.addConsumable(new ItemBong.ItemBongConsumable(new ItemStack(driedCannabisBuds), new DrugInfluence[]{new DrugInfluence("Cannabis", 20, 0.002, 0.001, 0.2f)})); //TODO: Play around with the bongs benefits
 
-        DryingRegistry.addDryingResult(brown_mushroom, new ItemStack(magicMushroomsBrown, 3));
-        DryingRegistry.addDryingResult(red_mushroom, new ItemStack(magicMushroomsRed, 3));
+        DryingRegistry.addDryingResult(brown_mushroom, new ItemStack(magicMushroomsBrown, 3), 0.4f);
+        DryingRegistry.addDryingResult(red_mushroom, new ItemStack(magicMushroomsRed, 3), 0.4f);
 
         addShapelessRecipe(new ItemStack(cocainePowder), driedCocaLeaves);
 
         addRecipe(new ItemStack(cigarette, 4), "P", "T", "P", 'P', paper, 'T', DC_DRIED_TOBACCO);
         addRecipe(new ItemStack(cigar), "TTT", "TTT", "PPP", 'P', paper, 'T', DC_DRIED_TOBACCO);
-        DryingRegistry.addDryingResult(DC_LEAF_TOBACCO, new ItemStack(driedTobacco, 3));
+        DryingRegistry.addDryingResult(DC_LEAF_TOBACCO, new ItemStack(driedTobacco, 3), 0.6f);
         pipe.addConsumable(new ItemSmokingPipe.ItemSmokingPipeConsumable(new ItemStack(driedTobacco), new DrugInfluence[]{new DrugInfluence("Tobacco", 0, 0.1, 0.02, 0.8f)}));
         bong.addConsumable(new ItemBong.ItemBongConsumable(new ItemStack(driedTobacco), new DrugInfluence[]{new DrugInfluence("Tobacco", 0, 0.1, 0.02, 0.6f)})); //TODO: Play around with the bongs benefits
 
-        DryingRegistry.addDryingResult(DC_LEAF_COCA, new ItemStack(driedCocaLeaves, 3));
+        DryingRegistry.addDryingResult(DC_LEAF_COCA, new ItemStack(driedCocaLeaves, 3), 1f);
+
+        addShapelessRecipe(new ItemStack(belladonnaSeeds, 6), belladonnaBerries);
+        addShapelessRecipe(new ItemStack(jimsonweedSeeds, 6), jimsonweedPod);
+        addShapelessRecipe(new ItemStack(morningGlorySeeds, 6), morningGloryFlower);
+        DryingRegistry.addDryingResult(belladonnaLeaf, new ItemStack(driedBelladonnaLeaf, 3), 0.3f);
+        DryingRegistry.addDryingResult(jimsonweedLeaf, new ItemStack(driedJimsonweedLeaf, 3), 1.1f);
+        DryingRegistry.addDryingResult(new ItemStack(red_flower, 1, 0), new ItemStack(driedPoppy, 3), 0.4f);
+        addSmokingIngredient(driedBelladonnaLeaf, "Atropine", 0.4, 0.1, 0.9f, 0.4f);
+        addSmokingIngredient(driedJimsonweedLeaf, "Atropine", 0.5, 0.1, 0.2f, 0.1f);
+        addSmokingIngredient(driedPoppy, "Morphine", 0.1, 0.02, 0.8f, 0.6f);
 
         addJuniperRecipes();
 
         GameRegistry.addSmelting(coffeaCherries, new ItemStack(coffeeBeans), 0.2f);
 
-        DryingRegistry.addDryingResult(DC_CROP_PEYOTE, new ItemStack(driedPeyote, 3));
+        DryingRegistry.addDryingResult(DC_CROP_PEYOTE, new ItemStack(driedPeyote, 3), 1.5f);
         addRecipe(new ItemStack(peyoteJoint), "P", "D", "P", 'P', paper, 'D', driedPeyote);
 
         for (int i = 0; i < 16; i++)
@@ -152,6 +164,14 @@ public class PSCrafting
 
         //TODO Add when Forge fixes smelting with NBT
 //                GameRegistry.addSmelting(DrinkRegistry.createDrinkStack(itemDrinkHolder, 1, "coldCoffee"), new ItemStack(emptyContainer, 1, 3), 0.2f);
+    }
+
+    private static void addSmokingIngredient(Item item, String drug, double rate, double decay, float pipeAmount, float bongAmount)
+    {
+        pipe.addConsumable(new ItemSmokingPipe.ItemSmokingPipeConsumable(new ItemStack(item),
+                new DrugInfluence[]{new DrugInfluence(drug, 20, rate, decay, pipeAmount)}));
+        bong.addConsumable(new ItemBong.ItemBongConsumable(new ItemStack(item),
+                new DrugInfluence[]{new DrugInfluence(drug, 0, rate, decay, bongAmount)}));
     }
 
     private static void addJuniperRecipes()

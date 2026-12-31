@@ -15,6 +15,7 @@ public abstract class DrugHallucination
     public EntityPlayer playerEntity;
 
     public int entityTicksAlive;
+    public boolean forced;
 
     public IvChatBot chatBot;
 

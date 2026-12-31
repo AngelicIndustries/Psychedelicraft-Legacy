@@ -11,7 +11,10 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+
+import java.util.List;
 
 public class ItemEdibleDrug extends Item
 {
@@ -32,13 +35,24 @@ public class ItemEdibleDrug extends Item
     @Override
     public ItemStack onEaten(ItemStack itemStack, World world, EntityPlayer player)
     {
-        DrugProperties drugProperties = DrugProperties.getDrugProperties(player);
-        if (drugProperties != null)
-            drugProperties.addToDrug(influence.clone());
+        if (!world.isRemote)
+        {
+            DrugProperties properties = DrugProperties.getDrugProperties(player);
+            if (properties != null)
+                properties.addToDrug(influence.clone());
+            if (!player.capabilities.isCreativeMode)
+                itemStack.stackSize--;
+        }
+        return itemStack;
+    }
 
-        itemStack.stackSize--;
-
-        return super.onEaten(itemStack, world, player);
+    @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced)
+    {
+        super.addInformation(stack, player, lines, advanced);
+        String key = getUnlocalizedName(stack) + ".tooltip";
+        if (StatCollector.canTranslate(key))
+            lines.add(StatCollector.translateToLocal(key));
     }
 
     @Override

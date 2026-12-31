@@ -30,7 +30,7 @@ public class DrugMessageDistorter
             return message;
         }
 
-        float alcohol = drugProperties.getDrugValue("Alcohol");
+        float alcohol = Math.min(1, drugProperties.getDrugValue("Alcohol") + drugProperties.getDrugValue("Kava"));
         float zero = drugProperties.getDrugValue("Zero");
         float cannabis = drugProperties.getDrugValue("Cannabis");
         if (alcohol > 0.0f || zero > 0.0f || cannabis > 0.0f)

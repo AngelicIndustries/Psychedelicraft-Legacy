@@ -1,9 +1,8 @@
 package ivorius.psychedelicraft.gui;
 
-import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.blocks.SlotDryingTableResult;
 import ivorius.psychedelicraft.blocks.TileEntityDryingTable;
-import net.minecraft.block.Block;
+import ivorius.psychedelicraft.crafting.DryingRegistry;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
@@ -16,12 +15,10 @@ import net.minecraft.world.World;
 */
 public class ContainerDryingTable extends Container
 {
-    private World worldObj;
     public TileEntityDryingTable tileEntityDryingTable;
 
     public ContainerDryingTable(InventoryPlayer inventoryPlayer, World world, TileEntityDryingTable dryingTable)
     {
-        this.worldObj = world;
         this.tileEntityDryingTable = dryingTable;
         this.addSlotToContainer(new SlotDryingTableResult(inventoryPlayer.player, dryingTable, 0, 124, 35));
 
@@ -50,29 +47,9 @@ public class ContainerDryingTable extends Container
     }
 
     @Override
-    public void onContainerClosed(EntityPlayer player)
-    {
-        super.onContainerClosed(player);
-
-        if (!this.worldObj.isRemote)
-        {
-            for (int var2 = 0; var2 < 9; ++var2)
-            {
-                ItemStack var3 = this.tileEntityDryingTable.getStackInSlotOnClosing(var2);
-
-                if (var3 != null)
-                {
-                    player.dropPlayerItemWithRandomChoice(var3, false);
-                }
-            }
-        }
-    }
-
-    @Override
     public boolean canInteractWith(EntityPlayer player)
     {
-        Block id = this.worldObj.getBlock(tileEntityDryingTable.xCoord, tileEntityDryingTable.yCoord, tileEntityDryingTable.zCoord);
-        return (id == PSBlocks.dryingTable || id == PSBlocks.dryingTableIron) && player.getDistanceSq(tileEntityDryingTable.xCoord + 0.5D, tileEntityDryingTable.yCoord + 0.5D, tileEntityDryingTable.zCoord + 0.5D) <= 64.0D;
+        return tileEntityDryingTable.isUseableByPlayer(player);
     }
 
     @Override
@@ -94,6 +71,11 @@ public class ContainerDryingTable extends Container
                 }
 
                 var3.onSlotChange(var4, var2);
+            }
+            else if (DryingRegistry.canDry(var4))
+            {
+                if (!this.mergeItemStack(var4, 1, 10, false))
+                    return null;
             }
             else if (slot >= 10 && slot < 37)
             {

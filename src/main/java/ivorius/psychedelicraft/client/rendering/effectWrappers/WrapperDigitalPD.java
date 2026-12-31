@@ -8,6 +8,7 @@ package ivorius.psychedelicraft.client.rendering.effectWrappers;
 import ivorius.ivtoolkit.rendering.IvDepthBuffer;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
+import ivorius.psychedelicraft.client.rendering.shaders.SceneDepth;
 import ivorius.psychedelicraft.client.rendering.shaders.ShaderDigitalDepth;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
 import net.minecraft.client.Minecraft;
@@ -39,8 +40,8 @@ public class WrapperDigitalPD extends ShaderWrapper<ShaderDigitalDepth>
             shaderInstance.digitalTextTexture = PSRenderStates.getTextureIndex(digitalTextTexture);
             shaderInstance.depthTextureIndex = depthBuffer.getDepthTextureIndex();
 
-            shaderInstance.zNear = 0.05f;
-            shaderInstance.zFar = (float) (Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16);
+            shaderInstance.zNear = SceneDepth.nearPlane(depthBuffer);
+            shaderInstance.zFar = SceneDepth.farPlane(depthBuffer);
         }
         else
         {

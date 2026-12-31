@@ -10,6 +10,7 @@ import ivorius.ivtoolkit.network.PartialUpdateHandler;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
 import ivorius.psychedelicraft.network.ClientUpdateHandlers;
+import ivorius.psychedelicraft.network.HallucinationMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.tileentity.TileEntity;
@@ -21,6 +22,14 @@ final class ClientPacketUpdates {
     static void schedule(IMessage message, MessageContext context) {
         Minecraft mc = Minecraft.getMinecraft();
         World receivedWorld = mc.theWorld;
+        if (message instanceof HallucinationMessage) {
+            HallucinationMessage update = (HallucinationMessage) message;
+            mc.func_152344_a(() -> {
+                if (receivedWorld != null && mc.theWorld == receivedWorld && mc.thePlayer != null && mc.getNetHandler() == context.netHandler)
+                    Hallucinations.show(mc.thePlayer, update.type, update.position, true);
+            });
+            return;
+        }
         ByteBuf payload = ClientUpdateHandlers.payload(message);
         byte[] data = new byte[payload.readableBytes()];
         try {

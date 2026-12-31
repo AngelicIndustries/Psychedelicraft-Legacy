@@ -15,7 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.opengl.GL11;
@@ -56,7 +55,7 @@ public class ShaderMain extends IvShaderInstance3D implements ShaderWorld
             setUniformInts("worldTime", (int) mc.theWorld.getWorldTime());
             setUniformInts("uses2DShaders", PSRenderStates.shader2DEnabled ? 1 : 0);
 
-            setUniformFloats("playerPos", (float) renderEntity.posX, (float) renderEntity.posY, (float) renderEntity.posZ);
+            WorldEffects state = WorldEffects.apply(this, renderEntity, partialTicks, drugProperties);
 
             setTexture2DEnabled(GLStateProxy.isTextureEnabled(OpenGlHelper.defaultTexUnit));
             setLightmapEnabled(GLStateProxy.isTextureEnabled(OpenGlHelper.lightmapTexUnit));
@@ -73,24 +72,16 @@ public class ShaderMain extends IvShaderInstance3D implements ShaderWorld
             float colorIntensification = 0.0f;
             float quickColorRotationStrength = 0.0f;
             float slowColorRotationStrength = 0.0f;
-            float bigWaveStrength = 0.0f;
-            float smallWaveStrength = 0.0f;
-            float wiggleWaveStrength = 0.0f;
-            float surfaceFractalStrength = 0.0f;
-            float distantWorldDeformationStrength = 0.0f;
+            float inversion = 0;
             float[] contrastColorization = new float[]{1f, 1f, 1f, 0f};
             float[] pulseColor = new float[]{1f, 1f, 1f, 0f};
-            if (drugProperties != null)
+            if (drugProperties != null && drugProperties.hasActiveDrugs())
             {
                 desaturation = drugProperties.hallucinationManager.getDesaturation(drugProperties, partialTicks);
                 colorIntensification = drugProperties.hallucinationManager.getColorIntensification(drugProperties, partialTicks);
                 quickColorRotationStrength = drugProperties.hallucinationManager.getQuickColorRotation(drugProperties, partialTicks);
                 slowColorRotationStrength = drugProperties.hallucinationManager.getSlowColorRotation(drugProperties, partialTicks);
-                bigWaveStrength = drugProperties.hallucinationManager.getBigWaveStrength(drugProperties, partialTicks);
-                smallWaveStrength = drugProperties.hallucinationManager.getSmallWaveStrength(drugProperties, partialTicks);
-                wiggleWaveStrength = drugProperties.hallucinationManager.getWiggleWaveStrength(drugProperties, partialTicks);
-                surfaceFractalStrength = drugProperties.hallucinationManager.getSurfaceFractalStrength(drugProperties, partialTicks);
-                distantWorldDeformationStrength = drugProperties.hallucinationManager.getDistantWorldDeformationStrength(drugProperties, partialTicks);
+                inversion = drugProperties.hallucinationManager.getInversion(drugProperties);
                 drugProperties.hallucinationManager.applyContrastColorization(drugProperties, contrastColorization, partialTicks);
                 drugProperties.hallucinationManager.applyPulseColor(drugProperties, pulseColor, partialTicks);
             }
@@ -99,15 +90,12 @@ public class ShaderMain extends IvShaderInstance3D implements ShaderWorld
             setUniformFloats("slowColorRotation", slowColorRotationStrength);
             setUniformFloats("colorIntensification", colorIntensification);
 
-            setUniformFloats("bigWaves", bigWaveStrength);
-            setUniformFloats("smallWaves", smallWaveStrength);
-            setUniformFloats("wiggleWaves", wiggleWaveStrength);
-            setUniformFloats("distantWorldDeformation", distantWorldDeformationStrength);
+            setUniformFloats("inversion", inversion);
             pulseColor[3] = IvMathHelper.clamp(0.0f, pulseColor[3], 1.0f);
             setUniformFloats("pulses", pulseColor);
-            if (surfaceFractalStrength > 0.0f)
-                registerFractals();
-            setUniformFloats("surfaceFractal", IvMathHelper.clamp(0.0f, surfaceFractalStrength, 1.0f));
+            if (state.fractalStrength > 0.0f)
+                registerFractals(state.fractalIcon());
+            setUniformFloats("surfaceFractal", state.fractalStrength);
             contrastColorization[3] = IvMathHelper.clamp(0.0f, contrastColorization[3], 1.0f);
             setUniformFloats("worldColorization", contrastColorization);
 
@@ -130,24 +118,31 @@ public class ShaderMain extends IvShaderInstance3D implements ShaderWorld
     }
 
     @Override
+    public void captureView()
+    {
+        WorldEffects.captureView(this);
+    }
+
+    @Override
+    public void setSky(boolean enabled)
+    {
+        setUniformInts("psSky", enabled ? 1 : 0);
+    }
+
+    @Override
     public void deactivate()
     {
         stopUsingShader();
     }
 
-    public void registerFractals()
+    private void registerFractals(IIcon icon)
     {
         OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit + 1);
         Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
         OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
 
-        IIcon icon = Blocks.portal.getIcon(0, 0);
-        float var4 = icon.getMinU();
-        float var5 = icon.getMinV();
-        float var6 = icon.getMaxU();
-        float var7 = icon.getMaxV();
-
-        setUniformFloats("fractal0TexCoords", var4, var5, var6, var7);
+        setUniformInts("texFractal0", 2);
+        setUniformFloats("fractal0TexCoords", icon.getMinU(), icon.getMinV(), icon.getMaxU(), icon.getMaxV());
     }
 
     @Override

@@ -27,7 +27,6 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemSeeds;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.oredict.OreDictionary;
 
@@ -127,7 +126,7 @@ public class PSRegistryHandler
         hopPlant = new BlockHopPlant().setHardness(0.5f).setBlockName("hopPlant").setBlockTextureName(modBase + "hopPlant");
         GameRegistry.registerBlock(hopPlant, ItemBlock.class, "hop_plant");
 
-        hopSeeds = new ItemSeeds(hopPlant, Blocks.farmland).setUnlocalizedName("hopSeeds").setTextureName(modBase + "hopSeeds");
+        hopSeeds = new HerbPlants.PottableSeeds(hopPlant, Blocks.farmland).setUnlocalizedName("hopSeeds").setTextureName(modBase + "hopSeeds");
         GameRegistry.registerItem(hopSeeds, "hop_seeds", Psychedelicraft.MODID);
         hopSeeds.setCreativeTab(Psychedelicraft.creativeTab);
         OreDictionary.registerOre(DC_SEED_HOPS, hopSeeds);
@@ -161,7 +160,7 @@ public class PSRegistryHandler
         cannabisPlant = new BlockCannabisPlant().setHardness(0.5f).setBlockName("cannabisPlant").setBlockTextureName(modBase + "cannabisPlant");
         GameRegistry.registerBlock(cannabisPlant, ItemBlock.class, "cannabisPlant");
 
-        cannabisSeeds = new ItemSeeds(cannabisPlant, Blocks.farmland).setUnlocalizedName("cannabisSeeds").setTextureName(modBase + "cannabisSeeds");
+        cannabisSeeds = new HerbPlants.PottableSeeds(cannabisPlant, Blocks.farmland).setUnlocalizedName("cannabisSeeds").setTextureName(modBase + "cannabisSeeds");
         GameRegistry.registerItem(cannabisSeeds, "cannabisSeeds", Psychedelicraft.MODID);
         cannabisSeeds.setCreativeTab(Psychedelicraft.creativeTab);
         OreDictionary.registerOre(DC_SEED_CANNABIS, cannabisSeeds);
@@ -211,7 +210,7 @@ public class PSRegistryHandler
         tobaccoPlant.setCreativeTab(null);
         GameRegistry.registerBlock(tobaccoPlant, "tobaccoPlant");
 
-        tobaccoSeeds = new ItemSeeds(tobaccoPlant, Blocks.farmland).setUnlocalizedName("tobaccoSeeds").setTextureName(modBase + "tobaccoSeeds");
+        tobaccoSeeds = new HerbPlants.PottableSeeds(tobaccoPlant, Blocks.farmland).setUnlocalizedName("tobaccoSeeds").setTextureName(modBase + "tobaccoSeeds");
         GameRegistry.registerItem(tobaccoSeeds, "tobaccoSeeds", Psychedelicraft.MODID);
         tobaccoSeeds.setCreativeTab(Psychedelicraft.creativeTab);
         OreDictionary.registerOre(DC_SEED_TOBACCO, tobaccoSeeds);
@@ -248,7 +247,7 @@ public class PSRegistryHandler
         cocaPlant.setCreativeTab(null);
         GameRegistry.registerBlock(cocaPlant, ItemBlock.class, "cocaPlant");
 
-        cocaSeeds = new ItemSeeds(cocaPlant, Blocks.farmland).setUnlocalizedName("cocaSeeds").setTextureName(modBase + "cocaSeeds");
+        cocaSeeds = new HerbPlants.PottableSeeds(cocaPlant, Blocks.farmland).setUnlocalizedName("cocaSeeds").setTextureName(modBase + "cocaSeeds");
         GameRegistry.registerItem(cocaSeeds, "cocaSeeds", Psychedelicraft.MODID);
         cocaSeeds.setCreativeTab(Psychedelicraft.creativeTab);
         OreDictionary.registerOre(DC_SEED_COCA, cocaSeeds);
@@ -282,7 +281,7 @@ public class PSRegistryHandler
 
         psycheSapling = new BlockPsycheSapling().setHardness(1.0F).setBlockName("psycheSapling").setBlockTextureName(modBase + "psycheSapling");
         psycheSapling.setCreativeTab(Psychedelicraft.creativeTab);
-        GameRegistry.registerBlock(psycheSapling, "psycheSapling");
+        GameRegistry.registerBlock(psycheSapling, HerbPlants.SaplingItem.class, "psycheSapling");
         OreDictionary.registerOre(DC_TREE_SAPLING, psycheSapling);
 
         JuniperWood.register();
@@ -298,7 +297,7 @@ public class PSRegistryHandler
         coffea.setCreativeTab(null);
         GameRegistry.registerBlock(coffea, ItemBlock.class, "coffea");
 
-        coffeaCherries = new ItemSeeds(coffea, Blocks.farmland).setUnlocalizedName("coffeaCherries").setTextureName(modBase + "coffeaCherries");
+        coffeaCherries = new HerbPlants.PottableSeeds(coffea, Blocks.farmland).setUnlocalizedName("coffeaCherries").setTextureName(modBase + "coffeaCherries");
         GameRegistry.registerItem(coffeaCherries, "coffeaCherries", Psychedelicraft.MODID);
         coffeaCherries.setCreativeTab(Psychedelicraft.creativeTab);
         OreDictionary.registerOre(DC_SEED_COFFEA, coffeaCherries);
@@ -345,16 +344,14 @@ public class PSRegistryHandler
 
         harmonium = new ItemHarmonium().setUnlocalizedName("harmonium").setTextureName(modBase + "harmonium");
         GameRegistry.registerItem(harmonium, "harmonium", Psychedelicraft.MODID);
-        if (PSConfig.enableHarmonium)
-            harmonium.setCreativeTab(Psychedelicraft.creativeTab);
+        harmonium.setCreativeTab(Psychedelicraft.creativeTab);
 
         //----------------------------------------------------------Digital----------------------------------
 
         riftJar = new BlockRiftJar().setHardness(0.5f).setBlockName("riftJar").setBlockTextureName(modBase + "riftJar");
         GameRegistry.registerBlock(riftJar, ItemRiftJar.class, "riftJar");
         GameRegistry.registerTileEntity(TileEntityRiftJar.class, "riftJar");
-        if (PSConfig.enableRiftJars)
-            riftJar.setCreativeTab(Psychedelicraft.creativeTab);
+        riftJar.setCreativeTab(Psychedelicraft.creativeTab);
 
         glitched = new BlockGlitched().setBlockName("glitched").setBlockTextureName(modBase + "glitched");
         GameRegistry.registerBlock(glitched, ItemBlock.class, "glitched");
@@ -645,6 +642,7 @@ public class PSRegistryHandler
         caffeineFluid.setStillIconName(modBase + "clear_still");
         caffeineFluid.setFlowingIconName(modBase + "clear_flow");
         FluidRegistry.registerFluid(caffeineFluid);
+        LabProducts.register();
     }
 
     public static void load(FMLInitializationEvent event, Psychedelicraft mod)

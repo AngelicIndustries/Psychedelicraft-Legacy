@@ -31,9 +31,17 @@ import java.util.List;
  */
 public class DrugRenderer implements IDrugRenderer
 {
+    private final HeartbeatVignette heartbeat = new HeartbeatVignette();
+    private DriftingCamera camera;
+
     public static void renderOverlay(float alpha, int width, int height, ResourceLocation texture, float x0, float y0, float x1, float y1, int offset)
     {
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, alpha);
+        renderOverlay(alpha, width, height, texture, x0, y0, x1, y1, offset, 1);
+    }
+
+    private static void renderOverlay(float alpha, int width, int height, ResourceLocation texture, float x0, float y0, float x1, float y1, int offset, float brightness)
+    {
+        GL11.glColor4f(brightness, brightness, brightness, alpha);
         bindTexture(texture);
         Tessellator var8 = Tessellator.instance;
         var8.startDrawingQuads();
@@ -80,8 +88,30 @@ public class DrugRenderer implements IDrugRenderer
     @Override
     public void update(DrugProperties drugProperties, EntityLivingBase entity)
     {
+        float intensity = 0;
+        if (entity == Minecraft.getMinecraft().renderViewEntity && drugProperties.hasActiveDrugs())
+        {
+            for (Drug drug : drugProperties.getAllDrugs())
+                intensity += drug.weightlessness();
+        }
+        if (intensity > 0)
+        {
+            if (camera == null)
+                camera = new DriftingCamera();
+            camera.tick(Math.min(intensity, 1), drugProperties.ticksExisted, entity.ticksExisted, entity.motionX, entity.motionZ);
+        }
+        else
+            camera = null;
+
         if (DrugProperties.hurtOverlayEnabled)
         {
+            float pain = 1;
+            if (drugProperties.heartbeatThisTick)
+            {
+                for (Drug drug : drugProperties.getAllDrugs())
+                    pain *= drug.painMultiplier();
+            }
+            heartbeat.tick(drugProperties.heartbeatThisTick, pain);
             experiencedHealth = IvMathHelper.nearValue(experiencedHealth, entity.getHealth(), 0.01f, 0.01f);
         }
 
@@ -128,12 +158,24 @@ public class DrugRenderer implements IDrugRenderer
         }
     }
 
+    public static boolean isDetached()
+    {
+        DrugProperties properties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
+        if (properties == null || !properties.hasActiveDrugs() || !(properties.renderer instanceof DrugRenderer))
+            return false;
+        DriftingCamera camera = ((DrugRenderer) properties.renderer).camera;
+        return camera != null && camera.isDetached();
+    }
+
     @ParametersAreNonnullByDefault
     @Override
     public void distortScreen(float partialTicks, EntityLivingBase entity, int rendererUpdateCount, DrugProperties drugProperties)
     {
         if (!drugProperties.hasActiveDrugs())
             return;
+
+        if (camera != null)
+            camera.apply(entity, partialTicks);
 
         float wobblyness = 0.0f;
         for (Drug drug : drugProperties.getAllDrugs())
@@ -176,7 +218,10 @@ public class DrugRenderer implements IDrugRenderer
     @Override
     public void renderOverlaysAfterShaders(float partialTicks, EntityLivingBase entity, int updateCounter, int width, int height, DrugProperties drugProperties)
     {
-        boolean drawHurt = DrugProperties.hurtOverlayEnabled && (entity.hurtTime > 0 || experiencedHealth < 5F);
+        float cardiacArrest = drugProperties.getCardiacArrestProgress();
+        float opacity = DrugProperties.hurtOverlayEnabled
+                ? heartbeat.alpha(partialTicks, entity.hurtTime, entity.maxHurtTime, experiencedHealth, cardiacArrest) : 0;
+        boolean drawHurt = opacity > 0;
         if (!drawHurt && !drugProperties.hasActiveDrugs() && !drugProperties.hasChanges)
             return;
 
@@ -191,11 +236,7 @@ public class DrugRenderer implements IDrugRenderer
 
         if (drawHurt)
         {
-            float p1 = (float) entity.hurtTime / (float) entity.maxHurtTime;
-            float p2 = +(5f - experiencedHealth) / 6f;
-
-            float p = p1 > 0.0F ? p1 : 0.0f + p2 > 0.0F ? p2 : 0.0F;
-            renderOverlay(p, width, height, hurtOverlay, 0.0F, 0.0F, 1.0F, 1.0F, (int) ((1.0F - p) * 40F));
+            renderOverlay(opacity, width, height, hurtOverlay, 0, 0, 1, 1, (int) ((1 - opacity) * 40), 1 - cardiacArrest);
         }
 
         GL11.glDepthMask(true);
@@ -210,10 +251,11 @@ public class DrugRenderer implements IDrugRenderer
         if (entities.isEmpty())
             return;
 
-        float alpha = MathHelper.clamp_float(0.0f, drugProperties.hallucinationManager.getHallucinationStrength(drugProperties, par1) * 15.0f, 1.0f);
+        float alpha = MathHelper.clamp_float(drugProperties.hallucinationManager.getHallucinationStrength(drugProperties, par1) * 15.0f, 0.0f, 1.0f);
         for (int i = 0, n = entities.size(); i < n; i++)
         {
-            entities.get(i).render(par1, alpha);
+            DrugHallucination effect = entities.get(i);
+            effect.render(par1, effect.forced ? 1 : alpha);
         }
     }
 

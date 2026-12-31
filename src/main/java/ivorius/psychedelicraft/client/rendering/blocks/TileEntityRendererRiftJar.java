@@ -12,7 +12,7 @@ import ivorius.ivtoolkit.rendering.IvRenderHelper;
 import ivorius.ivtoolkit.tools.IvStringHelper;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.blocks.TileEntityRiftJar;
-import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
+import ivorius.psychedelicraft.client.rendering.shaders.ShaderZero;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -25,15 +25,11 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
-import java.util.Random;
-
 public class TileEntityRendererRiftJar extends TileEntitySpecialRenderer
 {
     public ModelBase model;
     public ResourceLocation texture;
     public ResourceLocation crackedTexture;
-
-    public ResourceLocation[] zeroScreenTexture;
 
     public IvBezierPath3D sphereBezierPath;
     public IvBezierPath3D outgoingBezierPath;
@@ -47,12 +43,6 @@ public class TileEntityRendererRiftJar extends TileEntitySpecialRenderer
         this.model = new ModelMystJar();
         texture = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "riftJar.png");
         crackedTexture = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "riftJarCracked.png");
-
-        zeroScreenTexture = new ResourceLocation[8];
-        for (int i = 0; i < zeroScreenTexture.length; i++)
-        {
-            zeroScreenTexture[i] = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "zeroScreen" + i + ".png");
-        }
 
         sphereBezierPath = IvBezierPath3DCreator.createSpiraledSphere(3.0, 8.0, 0.2);
         outgoingBezierPath = IvBezierPath3DCreator.createSpiraledBezierPath(0.06, 6.0, 6.0, 1.0, 0.2, 0.0, false);
@@ -69,7 +59,6 @@ public class TileEntityRendererRiftJar extends TileEntitySpecialRenderer
 
     public void renderTileEntityRiftJarAt(TileEntityRiftJar tileEntity, double d, double d1, double d2, float f)
     {
-        Tessellator tessellator = Tessellator.instance;
         float ticks = tileEntity.ticksAliveVisual + f;
 
         GL11.glPushMatrix();
@@ -83,14 +72,7 @@ public class TileEntityRendererRiftJar extends TileEntitySpecialRenderer
         GL11.glRotatef(-90.0f * tileEntity.getBlockRotation() + 180.0f, 0.0f, 1.0f, 0.0f);
 
         if (tileEntity.currentRiftFraction > 0.0f)
-        {
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glDisable(GL11.GL_ALPHA_TEST);
-            OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             renderZeroInsides(f, ticks, Math.min(tileEntity.currentRiftFraction * 2.0f, 1.0f));
-            GL11.glEnable(GL11.GL_ALPHA_TEST);
-            GL11.glDisable(GL11.GL_BLEND);
-        }
 
         GL11.glTranslatef(0.0f, 1.0f, 0.0f);
         GL11.glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
@@ -174,18 +156,7 @@ public class TileEntityRendererRiftJar extends TileEntitySpecialRenderer
 
     public void renderZeroInsides(float partialTicks, float ticks, float alpha)
     {
-        int textureChosen = MathHelper.floor_double(ticks * 0.5f);
-        Random thisTextureMov = new Random(textureChosen);
-        bindTexture(zeroScreenTexture[textureChosen % 8]);
-        PSRenderStates.setUseScreenTexCoords(true);
-        float pixelsX = 140.0f / 2.0f;
-        float pixelsY = 224.0f / 2.0f;
-        PSRenderStates.setPixelSize(1.0f / pixelsX, -1.0f / pixelsY);
-        GL11.glTexCoord2f(thisTextureMov.nextInt(10) * 0.1f * pixelsX, thisTextureMov.nextInt(8) * 0.125f * pixelsY);
-        GL11.glColor4f(1.0f, 1.0f, 1.0f, alpha);
-        renderJarInside(partialTicks, alpha);
-        PSRenderStates.setScreenSizeDefault();
-        PSRenderStates.setUseScreenTexCoords(false);
+        ShaderZero.render(ticks, alpha, () -> renderJarInside(partialTicks, alpha));
     }
 
     public void renderJarInside(float partialTicks, float alpha)

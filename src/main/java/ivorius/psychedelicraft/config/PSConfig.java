@@ -8,6 +8,7 @@ package ivorius.psychedelicraft.config;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.entities.PSEntityList;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
+import ivorius.psychedelicraft.worldgen.PlantHabitat;
 import net.minecraftforge.common.config.Configuration;
 
 import java.util.HashMap;
@@ -37,6 +38,9 @@ public class PSConfig
     public static boolean genCoffea;
     public static boolean genCoca;
     public static boolean genPeyote;
+    public static boolean genBelladonna;
+    public static boolean genJimsonweed;
+    public static boolean genMorningGlory;
     public static int[] genDimensions;
 
     public static boolean dungeonChests;
@@ -84,8 +88,8 @@ public class PSConfig
             config.getCategory(CATEGORY_BALANCING).setRequiresMcRestart(true);
             randomTicksUntilRiftSpawn = config.get(CATEGORY_BALANCING, "randomTicksUntilRiftSpawn", MINUTE * 180, "Approximate number of ticks until a rift spawns. Enter a negative number to disable.").getInt();
 
-            enableHarmonium = config.get(CATEGORY_BALANCING, "enableHarmonium", false).getBoolean();
-            enableRiftJars = config.get(CATEGORY_BALANCING, "enableRiftJars", false).getBoolean();
+            enableHarmonium = config.get(CATEGORY_BALANCING, "enableHarmonium", false, "Enable the Harmonium crafting recipe. Creative mode always includes Harmonium.").getBoolean();
+            enableRiftJars = config.get(CATEGORY_BALANCING, "enableRiftJars", false, "Enable the rift jar crafting recipe. Creative mode always includes rift jars.").getBoolean();
 
             genJuniper = config.get(CATEGORY_BALANCING, "generateJuniper", true).getBoolean();
             genCannabis = config.get(CATEGORY_BALANCING, "generateCannabis", true).getBoolean();
@@ -94,6 +98,11 @@ public class PSConfig
             genCoffea = config.get(CATEGORY_BALANCING, "generateCoffea", true).getBoolean();
             genCoca = config.get(CATEGORY_BALANCING, "generateCoca", true).getBoolean();
             genPeyote = config.get(CATEGORY_BALANCING, "generatePeyote", true, "Generate peyote and agave.").getBoolean();
+            genBelladonna = config.get(CATEGORY_BALANCING, "generateBelladonna", true, "Generate belladonna patches.").getBoolean();
+            genJimsonweed = config.get(CATEGORY_BALANCING, "generateJimsonweed", true, "Generate jimsonweed patches.").getBoolean();
+            genMorningGlory = config.get(CATEGORY_BALANCING, "generateMorningGlory", true, "Generate morning glory patches.").getBoolean();
+            for (PlantHabitat habitat : PlantHabitat.values())
+                habitat.load(config, CATEGORY_BALANCING);
             genDimensions = config.get(CATEGORY_BALANCING, "generationDimensions", new int[]{0}, "Dimension IDs where plants and juniper trees generate.").getIntList();
 
             dungeonChests = config.get(CATEGORY_BALANCING, "dungeonChests", true).getBoolean();

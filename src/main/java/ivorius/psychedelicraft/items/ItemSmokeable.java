@@ -55,16 +55,23 @@ public class ItemSmokeable extends Item
 
         if (drugProperties != null)
         {
-            for (DrugInfluence drugInfluence : drugEffects)
-                drugProperties.addToDrug(drugInfluence.clone());
+            if (!world.isRemote)
+            {
+                for (DrugInfluence drugInfluence : drugEffects)
+                    drugProperties.addToDrug(drugInfluence.clone());
+                SmokingEffects.exhale(player, drugEffects);
+            }
 
             drugProperties.startBreathingSmoke(10 + world.rand.nextInt(10), smokeColor);
         }
 
-        if (stack.getItemDamage() < textures.length - 1)
-            stack.setItemDamage(stack.getItemDamage() + 1);
-        else
-            stack.stackSize--;
+        if (!world.isRemote && !player.capabilities.isCreativeMode)
+        {
+            if (stack.getItemDamage() < textures.length - 1)
+                stack.setItemDamage(stack.getItemDamage() + 1);
+            else
+                stack.stackSize--;
+        }
 
         return super.onEaten(stack, world, player);
     }
@@ -72,7 +79,8 @@ public class ItemSmokeable extends Item
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player)
     {
-        if (DrugProperties.getDrugProperties(player).timeBreathingSmoke == 0)
+        DrugProperties properties = DrugProperties.getDrugProperties(player);
+        if (properties != null && properties.timeBreathingSmoke == 0)
         {
             player.setItemInUse(stack, getMaxItemUseDuration(stack));
         }
@@ -114,7 +122,7 @@ public class ItemSmokeable extends Item
     {
         int damage = stack.getItemDamage();
 
-        if (damage < inUseTextures.length && inUseTextures[damage] != null)
+        if (usingItem == stack && damage >= 0 && damage < inUseTextures.length && inUseTextures[damage] != null)
         {
             return inUseTextures[damage];
         }
@@ -125,7 +133,7 @@ public class ItemSmokeable extends Item
     @Override
     public IIcon getIconFromDamage(int damage)
     {
-        if (damage < textures.length)
+        if (damage >= 0 && damage < textures.length)
         {
             return textures[damage];
         }

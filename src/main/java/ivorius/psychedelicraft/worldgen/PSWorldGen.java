@@ -5,13 +5,13 @@
 
 package ivorius.psychedelicraft.worldgen;
 
+import ivorius.psychedelicraft.blocks.HerbPlants;
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.WeightedRandomChestContent;
-import net.minecraft.world.biome.BiomeGenBase;
-import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
@@ -19,9 +19,7 @@ import net.minecraftforge.fluids.IFluidContainerItem;
 import static cpw.mods.fml.common.registry.GameRegistry.registerWorldGenerator;
 import static ivorius.psychedelicraft.blocks.PSBlocks.*;
 import static ivorius.psychedelicraft.items.PSItems.*;
-import static ivorius.psychedelicraft.worldgen.GeneratorGeneric.*;
-import static ivorius.psychedelicraft.worldgen.GeneratorGeneric.EntryBiome;
-import static net.minecraftforge.common.BiomeDictionary.Type.*;
+import static ivorius.psychedelicraft.worldgen.PlantHabitat.*;
 import static net.minecraftforge.common.ChestGenHooks.*;
 
 /**
@@ -29,70 +27,37 @@ import static net.minecraftforge.common.ChestGenHooks.*;
  */
 public class PSWorldGen
 {
+    private static void registerWildPlant(PlantHabitat habitat, Block plant, int maxAge)
+    {
+        registerWorldGenerator(new GeneratorGeneric(habitat, new WorldGenWildPatch(habitat, plant, maxAge)), 10);
+    }
+
     public static void initWorldGen()
     {
         if (PSConfig.genJuniper)
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenJuniperTrees(false),
-                    new EntryBiomeTypes(0.1f, 1, HILLS, COLD),
-                    new EntryBiomeTypes(0.05f, 1, FOREST, COLD),
-                    new EntryBiomeTypes(0.05f, 1, SNOWY, WASTELAND)
-            ), 10);
-
+            registerWorldGenerator(new GeneratorGeneric(JUNIPER, new WorldGenJuniperTrees(false)), 10);
         if (PSConfig.genCannabis)
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenTilledPatch(false, false, cannabisPlant),
-                    new EntryBiomeTypes(0.0f, 1, COLD),
-                    new EntryBiomeTypes(0.0f, 1, HILLS),
-                    new EntryBiomeTypes(0.04f, 1, PLAINS),
-                    new EntryBiomeTypes(0.04f, 1, FOREST)
-            ), 10);
-
+            registerWorldGenerator(new GeneratorGeneric(CANNABIS, new WorldGenTilledPatch(false, false, cannabisPlant, CANNABIS)), 10);
         if (PSConfig.genHop)
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenTilledPatch(false, false, hopPlant),
-                    new EntryBiomeTypes(0.0f, 1, COLD),
-                    new EntryBiomeTypes(0.0f, 1, HILLS),
-                    new EntryBiomeTypes(0.06f, 1, PLAINS),
-                    new EntryBiomeTypes(0.06f, 1, FOREST)
-            ), 10);
-
+            registerWorldGenerator(new GeneratorGeneric(HOP, new WorldGenTilledPatch(false, false, hopPlant, HOP)), 10);
         if (PSConfig.genTobacco)
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenTilledPatch(false, false, tobaccoPlant),
-                    new EntryBiomeTypes(0.0f, 1, COLD),
-                    new EntryBiomeTypes(0.0f, 1, HILLS),
-                    new EntryBiomeTypes(0.04f, 1, PLAINS),
-                    new EntryBiomeTypes(0.04f, 1, FOREST)
-            ), 10);
-
+            registerWorldGenerator(new GeneratorGeneric(TOBACCO, new WorldGenTilledPatch(false, false, tobaccoPlant, TOBACCO)), 10);
         if (PSConfig.genCoffea)
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenTilledPatch(false, false, coffea),
-                    new EntryBiomeTypes(0.0f, 1, COLD),
-                    new EntryBiomeTypes(0.0f, 1, HILLS),
-                    new EntryBiomeTypes(0.05f, 1, PLAINS),
-                    new EntryBiomeTypes(0.05f, 1, FOREST)
-            ), 10);
-
+            registerWorldGenerator(new GeneratorGeneric(COFFEA, new WorldGenTilledPatch(false, false, coffea, COFFEA)), 10);
         if (PSConfig.genCoca)
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenTilledPatch(false, true, cocaPlant),
-                    new EntryBiomeTypes(0.0f, 1, COLD),
-                    new EntryBiomeTypes(0.0f, 1, HILLS),
-                    new EntryBiomeTypes(0.0f, 1, SPARSE),
-                    new EntryBiomeTypes(0.04f, 1, PLAINS),
-                    new EntryBiomeTypes(0.04f, 1, FOREST),
-                    new EntryBiomeTypes(0.04f, 1, WATER)
-            ), 10);
+            registerWorldGenerator(new GeneratorGeneric(COCA, new WorldGenTilledPatch(false, true, cocaPlant, COCA)), 10);
 
         if (PSConfig.genPeyote)
         {
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenPeyote(false),
-                    new EntryBiomeTypes(0.04f, 1, SANDY, HOT),
-                    new EntryBiomeTypes(0.04f, 1, MOUNTAIN, HOT)
-            ), 10);
-            registerWorldGenerator(new GeneratorGeneric(new WorldGenAgave(),
-                    new EntryBiomeTypes(0.0f, 1, NETHER),
-                    new EntryBiomeTypes(0.05f, 1, SAVANNA),
-                    new EntryBiomeTypes(0.05f, 1, MESA),
-                    new EntryBiomeTypes(0.05f, 1, SANDY, HOT)
-            ), 10);
+            registerWorldGenerator(new GeneratorGeneric(PEYOTE, new WorldGenPeyote(false)), 10);
+            registerWorldGenerator(new GeneratorGeneric(AGAVE, new WorldGenAgave()), 10);
         }
+        if (PSConfig.genBelladonna)
+            registerWildPlant(BELLADONNA, HerbPlants.belladonna, 7);
+        if (PSConfig.genJimsonweed)
+            registerWildPlant(JIMSONWEED, HerbPlants.jimsonweed, 7);
+        if (PSConfig.genMorningGlory)
+            registerWildPlant(MORNING_GLORY, HerbPlants.morningGlory, 4);
 
         if (PSConfig.dungeonChests)
         {

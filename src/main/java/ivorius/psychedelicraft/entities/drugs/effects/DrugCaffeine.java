@@ -6,8 +6,6 @@
 package ivorius.psychedelicraft.entities.drugs.effects;
 
 import ivorius.ivtoolkit.math.IvMathHelper;
-import ivorius.psychedelicraft.Psychedelicraft;
-import net.minecraft.entity.player.EntityPlayer;
 
 /**
  * Created by lukas on 01.11.14.
@@ -20,15 +18,18 @@ public class DrugCaffeine extends DrugSimple
     }
 
     @Override
+    public float hungerSuppression() { return (float) getActiveValue() * 0.15f; }
+
+    @Override
     public float heartbeatVolume()
     {
-        return IvMathHelper.zeroToOne((float) getActiveValue(), 0.6f, 1.0f);
+        return IvMathHelper.zeroToOne((float) getActiveValue(), 0.6f, 1.0f) + ticksActive * 0.001f;
     }
 
     @Override
     public float heartbeatSpeed()
     {
-        return (float) getActiveValue() * 0.2f;
+        return (float) getActiveValue() * 0.2f + ticksActive * 0.001f;
     }
 
     @Override
@@ -65,12 +66,6 @@ public class DrugCaffeine extends DrugSimple
     public float digSpeedModifier()
     {
         return 1.0F + (float) getActiveValue() * 0.2F;
-    }
-
-    @Override
-    public EntityPlayer.EnumStatus getSleepStatus()
-    {
-        return getActiveValue() > 0.1 ? Psychedelicraft.sleepStatusDrugs : null;
     }
 
     @Override

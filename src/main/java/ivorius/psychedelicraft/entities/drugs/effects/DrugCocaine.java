@@ -8,8 +8,8 @@ package ivorius.psychedelicraft.entities.drugs.effects;
 import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
+import ivorius.psychedelicraft.entities.drugs.DrugSideEffects;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 
 import java.util.Random;
@@ -43,7 +43,7 @@ public class DrugCocaine extends DrugSimple
                     DamageSource damageSource = random.nextFloat() < 0.4f ? Psychedelicraft.stroke
                             : random.nextFloat() < 0.5f ? Psychedelicraft.heartFailure
                             : Psychedelicraft.respiratoryFailure;
-                    entity.attackEntityFrom(damageSource, 1000);
+                    DrugSideEffects.damage(entity, damageSource, Integer.MAX_VALUE);
                 }
             }
         }
@@ -52,13 +52,13 @@ public class DrugCocaine extends DrugSimple
     @Override
     public float heartbeatVolume()
     {
-        return IvMathHelper.zeroToOne((float) getActiveValue(), 0.4f, 1.0f) * 1.2f;
+        return IvMathHelper.zeroToOne((float) getActiveValue(), 0.4f, 1.0f) + ticksActive * 0.00012f;
     }
 
     @Override
     public float heartbeatSpeed()
     {
-        return (float) getActiveValue() * 0.1f;
+        return (float) getActiveValue() * 0.1f + ticksActive * 0.0001f;
     }
 
     @Override
@@ -95,12 +95,6 @@ public class DrugCocaine extends DrugSimple
     public float digSpeedModifier()
     {
         return 1.0F + (float) getActiveValue() * 0.15F;
-    }
-
-    @Override
-    public EntityPlayer.EnumStatus getSleepStatus()
-    {
-        return getActiveValue() > 0.4 ? Psychedelicraft.sleepStatusDrugs : null;
     }
 
     @Override

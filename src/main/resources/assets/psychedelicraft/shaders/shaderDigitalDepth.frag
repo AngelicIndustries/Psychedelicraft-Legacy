@@ -16,7 +16,7 @@ float getPixelDensity(vec2 newUV, vec4 newColor)
 {
     float textureDepth = texture2D(depthTex, newUV).r;
 
-    return linearize(textureDepth, depthRange.x, depthRange.y);
+    return linearize(2.0 * textureDepth - 1.0, depthRange.x, depthRange.y);
 }
 
 void main()

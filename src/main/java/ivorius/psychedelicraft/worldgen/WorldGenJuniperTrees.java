@@ -36,9 +36,10 @@ public class WorldGenJuniperTrees extends WorldGenAbstractTree
             l += par2Random.nextInt(7);
         }
 
+        int height = par1World.getActualHeight();
         boolean flag = true;
 
-        if (par4 >= 1 && par4 + l + 1 <= 256)
+        if (par4 >= 1 && par4 + l + 1 <= height)
         {
             int j1;
             int k1;
@@ -61,7 +62,7 @@ public class WorldGenJuniperTrees extends WorldGenAbstractTree
                 {
                     for (k1 = par5 - b0; k1 <= par5 + b0 && flag; ++k1)
                     {
-                        if (i1 >= 0 && i1 < 256)
+                        if (i1 >= 0 && i1 < height)
                         {
                             Block block = par1World.getBlock(j1, i1, k1);
 
@@ -87,7 +88,7 @@ public class WorldGenJuniperTrees extends WorldGenAbstractTree
                 Block block2 = par1World.getBlock(par3, par4 - 1, par5);
 
                 boolean isSoil = block2.canSustainPlant(par1World, par3, par4 - 1, par5, ForgeDirection.UP, (BlockSapling) Blocks.sapling);
-                if (isSoil && par4 < 256 - l - 1)
+                if (isSoil && par4 < height - l - 1)
                 {
                     block2.onPlantGrow(par1World, par3, par4 - 1, par5, par3, par4, par5);
                     int k2;

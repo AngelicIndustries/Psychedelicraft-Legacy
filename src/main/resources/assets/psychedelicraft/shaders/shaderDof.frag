@@ -16,7 +16,7 @@ uniform vec2 depthRange;
 float getLinearDepth(vec2 newUV)
 {
     float depth = texture2D(depthTex, newUV).r;
-    return linearize(depth, depthRange.x, depthRange.y);
+    return linearize(2.0 * depth - 1.0, depthRange.x, depthRange.y);
 }
 
 void main()
@@ -27,9 +27,9 @@ void main()
     float depth = getLinearDepth(gl_TexCoord[0].st);
     float focalDepth = 0.0;
     if (depth < focalPointNear)
-        focalDepth = (focalPointNear - depth) / focalPointNear * focalBlurNear;
+        focalDepth = (focalPointNear - depth) / max(0.000001, focalPointNear) * focalBlurNear;
     else if (depth > focalPointFar)
-        focalDepth = (depth - focalPointFar) / focalPointFar * focalBlurFar;
+        focalDepth = (depth - focalPointFar) / max(0.000001, focalPointFar) * focalBlurFar;
 
     focalDepth = min(focalDepth, 1.0);
 

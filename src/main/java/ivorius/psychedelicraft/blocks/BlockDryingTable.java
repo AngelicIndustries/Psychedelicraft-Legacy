@@ -11,8 +11,10 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 public class BlockDryingTable extends Block {
@@ -62,6 +64,40 @@ public class BlockDryingTable extends Block {
         }
 
         return true;
+    }
+
+    @Override
+    public boolean canProvidePower() {
+        return true;
+    }
+
+    @Override
+    public int isProvidingWeakPower(IBlockAccess world, int x, int y, int z, int side) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        return tile instanceof TileEntityDryingTable ? TileEntityDryingTable.signal(((TileEntityDryingTable) tile).dryingProgress) : 0;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(World world, int x, int y, int z, int side) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        return tile instanceof TileEntityDryingTable ? TileEntityDryingTable.signal(((TileEntityDryingTable) tile).heatRatio) : 0;
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block oldBlock, int metadata) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (!world.isRemote && tile instanceof TileEntityDryingTable) {
+            for (ItemStack stack : ((TileEntityDryingTable) tile).dryingTableItems) {
+                if (stack != null)
+                    dropBlockAsItem(world, x, y, z, stack);
+            }
+        }
+        super.breakBlock(world, x, y, z, oldBlock, metadata);
     }
 
     @Override

@@ -7,7 +7,6 @@ package ivorius.psychedelicraft.client.rendering.shaders;
 
 import ivorius.ivtoolkit.rendering.IvOpenGLTexturePingPong;
 import ivorius.ivtoolkit.rendering.IvShaderInstance2D;
-import net.minecraft.util.MathHelper;
 import org.apache.logging.log4j.Logger;
 
 /**
@@ -34,28 +33,18 @@ public class ShaderBlur extends IvShaderInstance2D
     {
         useShader();
 
-        for (int i = 0; i < 1; i++)
+        // Scale the spacing of the existing nine taps instead of redrawing the entire
+        // screen for each pixel of blur. A combined dose still takes at most two passes.
+        setUniformInts("tex0", 0);
+        setUniformFloats("pixelSize", Math.max(1, hBlur) / screenWidth, Math.max(1, vBlur) / screenHeight);
+        for (int i = 0; i < 2; i++)
         {
-            setUniformInts("tex" + i, i);
-        }
-
-        setUniformFloats("pixelSize", 1.0f / screenWidth, 1.0f / screenHeight);
-
-        for (int n = 0; n < MathHelper.ceiling_double_int(Math.max(hBlur, vBlur)); n++)
-        {
-            for (int i = 0; i < 2; i++)
+            float blur = i == 0 ? hBlur : vBlur;
+            if (blur > 0)
             {
-                float activeBlur = (i == 0 ? hBlur : vBlur) - n;
-                if (activeBlur > 1.0f)
-                    activeBlur = 1.0f;
-
-                if (activeBlur > 0.0f)
-                {
-                    setUniformInts("vertical", i);
-                    setUniformFloats("totalAlpha", activeBlur);
-
-                    drawFullScreen(screenWidth, screenHeight, pingPong);
-                }
+                setUniformInts("vertical", i);
+                setUniformFloats("totalAlpha", Math.min(1, blur));
+                drawFullScreen(screenWidth, screenHeight, pingPong);
             }
         }
 

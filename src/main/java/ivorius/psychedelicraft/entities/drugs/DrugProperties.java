@@ -9,6 +9,8 @@ import cpw.mods.fml.common.network.ByteBufUtils;
 import io.netty.buffer.ByteBuf;
 import ivorius.ivtoolkit.network.PartialUpdateHandler;
 import ivorius.psychedelicraft.Psychedelicraft;
+import ivorius.psychedelicraft.achievements.PSAchievementList;
+import ivorius.psychedelicraft.entities.drugs.effects.DrugSimple;
 import ivorius.psychedelicraft.client.rendering.IDrugRenderer;
 import ivorius.psychedelicraft.entities.PSAccessHelperEntity;
 import ivorius.psychedelicraft.network.PSNetworkHelperServer;
@@ -46,6 +48,12 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
     public List<DrugInfluence> influences;
 
     public boolean hasChanges;
+    private static final int MAX_CARDIAC_ARREST_TIME = 2000;
+    private static final int RECOVERY_COOLDOWN = 20;
+    private int cardiacArrestTicks;
+    private int cardiacRecovery;
+    private int strokeIntensity;
+    private int strokeRecovery;
     private boolean anyActiveDrugs;
     private boolean speedModifierDirty = true;
 
@@ -60,6 +68,7 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
     public float[] breathSmokeColor;
 
     public int delayUntilHeartbeat;
+    public boolean heartbeatThisTick;
     public int delayUntilBreath;
     public boolean lastBreathWasIn;
 
@@ -200,6 +209,94 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         this.timeBreathingSmoke = time + 10; //10 is the time spent breathing in
     }
 
+    public float getCardiacArrestProgress()
+    {
+        return Math.min(1, cardiacArrestTicks / (float) MAX_CARDIAC_ARREST_TIME);
+    }
+
+    public void increaseCardiacArrest()
+    {
+        cardiacArrestTicks++;
+        cardiacRecovery = RECOVERY_COOLDOWN;
+    }
+
+    public boolean rollStroke(EntityLivingBase entity)
+    {
+        if (getCardiacArrestProgress() > 0.25f)
+            return false;
+
+        strokeIntensity++;
+        strokeRecovery = RECOVERY_COOLDOWN;
+        DrugSideEffects.damage(entity, Psychedelicraft.stroke, Math.min(1 + strokeIntensity, 10));
+        return !entity.isEntityAlive();
+    }
+
+    private void tickSideEffects(EntityLivingBase entity, Random random)
+    {
+        if (strokeRecovery > 0 && --strokeRecovery == 0)
+            strokeIntensity = 0;
+
+        int previous = cardiacArrestTicks;
+        float pulse = 1;
+        float volume = 0;
+        float drowsiness = 0;
+        for (Drug drug : drugs.values())
+        {
+            pulse += drug.heartbeatSpeed();
+            volume += drug.heartbeatVolume();
+            drowsiness += drug.drowsiness();
+        }
+
+        if (pulse <= 0.5f)
+        {
+            int attempts = 10 + random.nextInt(50);
+            for (int i = 0; i < attempts; i++)
+                if (random.nextBoolean())
+                    increaseCardiacArrest();
+        }
+        else if (pulse > 0.8f && pulse < 2.8f)
+            cardiacArrestTicks /= 2;
+
+        if (cardiacArrestTicks > 0 && (cardiacRecovery <= 0 || --cardiacRecovery <= 0))
+            cardiacArrestTicks--;
+
+        for (Drug drug : drugs.values())
+        {
+            if (drug.getActiveValue() <= 0)
+                continue;
+            boolean reset = drug.tickSideEffects(entity, this, pulse, volume);
+            if (!reset && pulse > 3)
+            {
+                increaseCardiacArrest();
+                reset = true;
+            }
+            if (reset && !drug.isLocked())
+            {
+                // A cleared drug can still be active during its fade-out.
+                if (!(drug instanceof DrugSimple) || ((DrugSimple) drug).getDesiredValue() != 0)
+                    hasChanges = true;
+                drug.reset(entity, this);
+            }
+        }
+
+        if (entity instanceof EntityPlayer && drowsiness > 0 && random.nextFloat() < drowsiness)
+            ((EntityPlayer) entity).addExhaustion(0.05f);
+
+        if (cardiacArrestTicks > MAX_CARDIAC_ARREST_TIME)
+        {
+            if (previous <= MAX_CARDIAC_ARREST_TIME && entity instanceof EntityPlayer)
+                ((EntityPlayer) entity).triggerAchievement(PSAchievementList.heartAttack);
+            if (random.nextInt(200) == 0 || entity.isPlayerSleeping())
+            {
+                cardiacArrestTicks = 0;
+                DrugSideEffects.damage(entity, DrugSideEffects.HEART_ATTACK, Integer.MAX_VALUE);
+            }
+        }
+        // Keep the client in step without broadcasting the entire drug list every tick.
+        if (previous != cardiacArrestTicks && (ticksExisted % 20 == 0 || cardiacArrestTicks == 0 || previous == 0))
+            hasChanges = true;
+    }
+
     public void updateDrugEffects(EntityLivingBase entity)
     {
         Random random = entity.getRNG();
@@ -225,11 +322,15 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         }
         anyActiveDrugs = active;
 
+        if (!entity.worldObj.isRemote && (active || cardiacArrestTicks > 0 || strokeRecovery > 0))
+            tickSideEffects(entity, random);
+
         if (entity.worldObj.isRemote)
         {
             hallucinationManager.update(entity, this);
             musicManager.update(entity, this);
 
+            heartbeatThisTick = false;
             if (delayUntilHeartbeat > 0)
                 delayUntilHeartbeat--;
             if (delayUntilBreath > 0)
@@ -252,9 +353,10 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
                         // A pulse at or below 1 used to give a negative or endless delay, and the heart never beat again.
                         // Slow pulses now wait up to 350 ticks, as upstream does, and no delay is longer than that.
                         delayUntilHeartbeat = speed <= 1.0f
-                                ? MathHelper.ceiling_float_int(350.0f * (speed == 1.0f ? 1.0f : 1.0f - speed))
+                                ? MathHelper.ceiling_float_int(350.0f * (speed == 1.0f ? 1.0f : 1.0f - Math.max(0, speed)))
                                 : Math.min(350, MathHelper.floor_float(35.0f / (speed - 1.0f)));
-                        entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "heartBeat", heartbeatVolume, speed, false);
+                        heartbeatThisTick = true;
+                        entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "heartBeat", heartbeatVolume, Math.max(0.01f, speed), false);
                     }
                 }
 
@@ -323,10 +425,10 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         if (renderer != null && entity.worldObj.isRemote)
             renderer.update(this, entity);
 
-        if (active || speedModifierDirty)
+        if (active || cardiacArrestTicks > 0 || speedModifierDirty)
         {
-            changeDrugModifierMultiply(entity, SharedMonsterAttributes.movementSpeed, active ? getSpeedModifier(entity) : 1.0F);
-            speedModifierDirty = active;
+            changeDrugModifierMultiply(entity, SharedMonsterAttributes.movementSpeed, getSpeedModifier(entity));
+            speedModifierDirty = active || cardiacArrestTicks > 0;
         }
 
         ticksExisted++;
@@ -376,6 +478,10 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
             }
         }
 
+        cardiacArrestTicks = tagCompound.getInteger("cardiacArrestTicks");
+        cardiacRecovery = tagCompound.getInteger("cardiacRecovery");
+        strokeIntensity = tagCompound.getInteger("strokeIntensity");
+        strokeRecovery = tagCompound.getInteger("strokeRecovery");
         this.ticksExisted = tagCompound.getInteger("drugsTicksExisted");
         this.anyActiveDrugs = true;
         this.speedModifierDirty = true;
@@ -405,6 +511,10 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         }
         compound.setTag("drugInfluences", influenceTagList);
 
+        compound.setInteger("cardiacArrestTicks", cardiacArrestTicks);
+        compound.setInteger("cardiacRecovery", cardiacRecovery);
+        compound.setInteger("strokeIntensity", strokeIntensity);
+        compound.setInteger("strokeRecovery", strokeRecovery);
         compound.setInteger("drugsTicksExisted", ticksExisted);
     }
 
@@ -415,12 +525,36 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         return tagCompound;
     }
 
+    public void cureAll(EntityLivingBase entity)
+    {
+        cardiacArrestTicks = cardiacRecovery = strokeIntensity = strokeRecovery = 0;
+        timeBreathingSmoke = 0;
+        influences.clear();
+        anyActiveDrugs = false;
+        for (Drug drug : drugs.values())
+        {
+            if (!drug.isLocked())
+            {
+                drug.reset(entity, this);
+                if (drug instanceof DrugSimple)
+                    ((DrugSimple) drug).setActiveValue(0);
+            }
+            anyActiveDrugs |= drug.getActiveValue() > 0;
+        }
+        speedModifierDirty = hasChanges = true;
+    }
+
     public void wakeUp(EntityLivingBase entity)
     {
+        // Alcohol may cause a hangover, so clear the previous night's fatigue first.
+        Drug fatigue = getDrug("SleepDeprivation");
+        if (fatigue != null)
+            fatigue.onWakeUp(entity, this);
         boolean active = false;
         for (Drug drug : drugs.values())
         {
-            drug.onWakeUp(entity, this);
+            if (drug != fatigue)
+                drug.onWakeUp(entity, this);
             if (drug.getActiveValue() > 0.0)
                 active = true;
         }
@@ -438,14 +572,12 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public float getSpeedModifier(EntityLivingBase entity)
     {
-        if (!anyActiveDrugs)
-            return 1.0F;
-
         float modifier = 1.0F;
-        for (Drug drug : getAllDrugs())
-            modifier *= drug.speedModifier();
+        if (anyActiveDrugs)
+            for (Drug drug : getAllDrugs())
+                modifier *= drug.speedModifier();
 
-        return modifier;
+        return Math.max(0, modifier - getCardiacArrestProgress() * 0.25f);
     }
 
     public float getDigSpeedModifier(EntityLivingBase entity)

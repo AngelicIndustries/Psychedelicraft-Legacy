@@ -36,11 +36,16 @@ public class DrugHallucinationEntity extends DrugHallucination
 
     public DrugHallucinationEntity(EntityPlayer playerEntity)
     {
+        this(playerEntity, null);
+    }
+
+    public DrugHallucinationEntity(EntityPlayer playerEntity, String species)
+    {
         super(playerEntity);
 
         Random rand = playerEntity.getRNG();
 
-        String entityName = hEntities[playerEntity.worldObj.rand.nextInt(hEntities.length)];
+        String entityName = species != null ? species : hEntities[playerEntity.worldObj.rand.nextInt(hEntities.length)];
 
         entity = EntityList.createEntityByName(entityName, playerEntity.worldObj);
         entity.setPosition(playerEntity.posX + rand.nextDouble() * 50D - 25D, playerEntity.posY + rand.nextDouble() * 10D - 5D, playerEntity.posZ + rand.nextDouble() * 50D - 25D);
@@ -93,7 +98,7 @@ public class DrugHallucinationEntity extends DrugHallucination
             this.entity.rotationYaw -= 360;
             this.entity.prevRotationYaw -= 360;
         }
-        while (this.entity.rotationYaw < 360f)
+        while (this.entity.rotationYaw < 0f)
         {
             this.entity.rotationYaw += 360;
             this.entity.prevRotationYaw += 360;

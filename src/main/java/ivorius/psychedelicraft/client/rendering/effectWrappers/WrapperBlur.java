@@ -29,10 +29,11 @@ public class WrapperBlur extends ShaderWrapper<ShaderBlur>
     {
         DrugProperties drugProperties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
 
-        if (drugProperties != null)
+        if (drugProperties != null && drugProperties.hasActiveDrugs())
         {
-            shaderInstance.vBlur = drugProperties.getDrugValue("Power");
-            shaderInstance.hBlur = 0.0f;
+            float fatigue = Math.max(0, drugProperties.getDrugValue("SleepDeprivation") - 0.7f) * partialTicks * 15;
+            shaderInstance.vBlur = fatigue + drugProperties.getDrugValue("Power");
+            shaderInstance.hBlur = fatigue + drugProperties.getDrugValue("BathSalts") * (6 + (ticks + partialTicks) % 5);
         }
         else
         {

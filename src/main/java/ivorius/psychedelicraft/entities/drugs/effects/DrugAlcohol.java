@@ -5,15 +5,20 @@
 
 package ivorius.psychedelicraft.entities.drugs.effects;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.psychedelicraft.Psychedelicraft;
+import ivorius.psychedelicraft.achievements.PSAchievementList;
 import ivorius.psychedelicraft.client.rendering.DrugRenderer;
+import ivorius.psychedelicraft.entities.drugs.DrugSideEffects;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
-import net.minecraft.util.DamageSource;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 
@@ -48,8 +53,14 @@ public class DrugAlcohol extends DrugSimple
     public void onWakeUp(EntityLivingBase entity, DrugProperties drugProperties)
     {
         // A hangover, as upstream: the more alcohol was left, the likelier waking up hurts.
-        if (!entity.worldObj.isRemote && entity.getRNG().nextFloat() < getActiveValue())
+        if (getActiveValue() > 0 && !entity.worldObj.isRemote && entity.getRNG().nextFloat() < getActiveValue())
+        {
             entity.worldObj.setEntityState(entity, (byte) 2);
+            if (DrugSleepDeprivation.enabled(entity))
+                drugProperties.addToDrug("SleepDeprivation", 0.25);
+            if (entity instanceof EntityPlayer)
+                ((EntityPlayer) entity).triggerAchievement(PSAchievementList.hangover);
+        }
         super.onWakeUp(entity, drugProperties);
     }
 
@@ -65,31 +76,34 @@ public class DrugAlcohol extends DrugSimple
 
             double activeValue = getActiveValue();
 
-            if ((ticksExisted % 20) == 0)
+            if (!entity.worldObj.isRemote && ticksExisted % 20 == 0)
             {
                 double damageChance = (activeValue - 0.9f) * 2.0f;
 
-                if (ticksExisted % 20 == 0 && random.nextFloat() < damageChance)
+                if (random.nextFloat() < damageChance)
                 {
-                    DamageSource damageSource = Psychedelicraft.alcoholPoisoning;
-                    entity.attackEntityFrom(damageSource, (int) ((activeValue - 0.9f) * 50.0f + 4.0f));
+                    DrugSideEffects.damage(entity, Psychedelicraft.alcoholPoisoning, (int) ((activeValue - 0.9f) * 50.0f + 4.0f));
                 }
             }
 
-            double motionEffect = Math.min(activeValue, 0.8);
-
-//            player.motionX += MathHelper.sin(ticksExisted / 10.0F * (float) Math.PI) / 40.0F * motionEffect * (random.nextFloat() + 0.5F);
-//            player.motionZ += MathHelper.cos(ticksExisted / 10.0F * (float) Math.PI) / 40.0F * motionEffect * (random.nextFloat() + 0.5F);
-//
-//            player.motionX *= (random.nextFloat() - 0.5F) * 2 * motionEffect + 1.0F;
-//            player.motionZ *= (random.nextFloat() - 0.5F) * 2 * motionEffect + 1.0F;
-
-            rotateEntityPitch(entity, MathHelper.sin(ticksExisted / 600.0F * (float) Math.PI) / 2.0F * motionEffect * (random.nextFloat() + 0.5F));
-            rotateEntityYaw(entity, MathHelper.cos(ticksExisted / 500.0F * (float) Math.PI) / 1.3F * motionEffect * (random.nextFloat() + 0.5F));
-
-            rotateEntityPitch(entity, MathHelper.sin(ticksExisted / 180.0F * (float) Math.PI) / 3.0F * motionEffect * (random.nextFloat() + 0.5F));
-            rotateEntityYaw(entity, MathHelper.cos(ticksExisted / 150.0F * (float) Math.PI) / 2.0F * motionEffect * (random.nextFloat() + 0.5F));
+            if (entity.worldObj.isRemote)
+                sway(entity, activeValue, random);
         }
+    }
+
+    @SideOnly(Side.CLIENT)
+    private static void sway(EntityLivingBase entity, double activeValue, Random random)
+    {
+        if (entity != Minecraft.getMinecraft().thePlayer)
+            return;
+
+        int ticksExisted = entity.ticksExisted;
+        double speed = Math.sqrt(entity.motionX * entity.motionX + entity.motionY * entity.motionY + entity.motionZ * entity.motionZ);
+        double motionEffect = Math.min(activeValue, 0.8) + Math.min(speed, 1) * 3 * activeValue;
+        rotateEntityPitch(entity, MathHelper.sin(ticksExisted / 600.0F * (float) Math.PI) / 2.0F * motionEffect * (random.nextFloat() + 0.5F));
+        rotateEntityYaw(entity, MathHelper.cos(ticksExisted / 500.0F * (float) Math.PI) / 1.3F * motionEffect * (random.nextFloat() + 0.5F));
+        rotateEntityPitch(entity, MathHelper.sin(ticksExisted / 180.0F * (float) Math.PI) / 3.0F * motionEffect * (random.nextFloat() + 0.5F));
+        rotateEntityYaw(entity, MathHelper.cos(ticksExisted / 150.0F * (float) Math.PI) / 2.0F * motionEffect * (random.nextFloat() + 0.5F));
     }
 
     @Override

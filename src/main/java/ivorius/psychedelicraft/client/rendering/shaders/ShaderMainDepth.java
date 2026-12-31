@@ -36,33 +36,29 @@ public class ShaderMainDepth extends IvShaderInstance3D implements ShaderWorld
             setUniformFloats("ticks", ticks);
             setUniformInts("worldTime", (int) mc.theWorld.getWorldTime());
 
-            setUniformFloats("playerPos", (float) renderEntity.posX, (float) renderEntity.posY, (float) renderEntity.posZ);
+            WorldEffects.apply(this, renderEntity, partialTicks, drugProperties);
             setDepthMultiplier(1.0f);
             setTexture2DEnabled(GLStateProxy.isTextureEnabled(OpenGlHelper.defaultTexUnit));
             setOverrideColor(null);
             setUseScreenTexCoords(false);
             setPixelSize(1.0f / mc.displayWidth, 1.0f / mc.displayHeight);
 
-            float bigWaveStrength = 0.0f;
-            float smallWaveStrength = 0.0f;
-            float wiggleWaveStrength = 0.0f;
-            float distantWorldDeformationStrength = 0.0f;
-            if (drugProperties != null)
-            {
-                bigWaveStrength = drugProperties.hallucinationManager.getBigWaveStrength(drugProperties, partialTicks);
-                smallWaveStrength = drugProperties.hallucinationManager.getSmallWaveStrength(drugProperties, partialTicks);
-                wiggleWaveStrength = drugProperties.hallucinationManager.getWiggleWaveStrength(drugProperties, partialTicks);
-                distantWorldDeformationStrength = drugProperties.hallucinationManager.getDistantWorldDeformationStrength(drugProperties, partialTicks);
-            }
-            setUniformFloats("bigWaves", bigWaveStrength);
-            setUniformFloats("smallWaves", smallWaveStrength);
-            setUniformFloats("wiggleWaves", wiggleWaveStrength);
-            setUniformFloats("distantWorldDeformation", distantWorldDeformationStrength);
-
             return true;
         }
 
         return false;
+    }
+
+    @Override
+    public void captureView()
+    {
+        WorldEffects.captureView(this);
+    }
+
+    @Override
+    public void setSky(boolean enabled)
+    {
+        setUniformInts("psSky", enabled ? 1 : 0);
     }
 
     @Override

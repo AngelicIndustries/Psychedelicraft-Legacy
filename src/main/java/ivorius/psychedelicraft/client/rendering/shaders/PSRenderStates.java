@@ -6,6 +6,7 @@
 package ivorius.psychedelicraft.client.rendering.shaders;
 
 import com.google.common.base.Charsets;
+import cpw.mods.fml.common.Loader;
 import ivorius.ivtoolkit.rendering.*;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.client.rendering.EntityFakeSun;
@@ -31,6 +32,9 @@ import java.util.List;
 
 public class PSRenderStates
 {
+    private static boolean angelica;
+    private static IvDepthBuffer sceneDepth;
+    public static boolean usedLegacyWorldShader;
     public static ShaderWorld currentShader;
     public static ShaderMain shaderInstance;
     public static ShaderMainDepth shaderInstanceDepth;
@@ -63,6 +67,41 @@ public class PSRenderStates
     public static void preRender(float ticks)
     {
         didDepthPass = false;
+        sceneDepth = null;
+        usedLegacyWorldShader = false;
+    }
+
+    public static void captureView(float partialTicks)
+    {
+        if (isWorldShaderBound())
+            currentShader.captureView();
+        if (angelica && shader3DEnabled && "Default".equals(currentRenderPass))
+            AngelicaWorld.capture(Minecraft.getMinecraft().renderViewEntity, partialTicks);
+    }
+
+    public static void setSky(boolean sky)
+    {
+        if (isWorldShaderBound())
+            currentShader.setSky(sky);
+        if (angelica)
+            AngelicaWorld.setSky(sky);
+    }
+
+    public static void finishGeometry(float partialTicks)
+    {
+        if (!angelica || !"Default".equals(currentRenderPass))
+            return;
+        AngelicaWorld.finish();
+        if (disableDepthBuffer || !shader2DEnabled)
+            return;
+        for (EffectWrapper wrapper : effectWrappers)
+        {
+            if (wrapper.wantsDepthBuffer(partialTicks))
+            {
+                sceneDepth = SceneDepth.capture();
+                break;
+            }
+        }
     }
 
     public static void preRender3D(float ticks)
@@ -74,8 +113,10 @@ public class PSRenderStates
 
     public static List<String> getRenderPasses(float partialTicks)
     {
+        if (angelica || !shader3DEnabled)
+            return DEFAULT_PASSES;
         boolean addDepth = false;
-        if (!disableDepthBuffer && depthBuffer.isAllocated() && shaderInstanceDepth.getShaderID() > 0)
+        if (shader2DEnabled && !disableDepthBuffer && depthBuffer.isAllocated() && shaderInstanceDepth.getShaderID() > 0)
         {
             for (int i = 0, n = effectWrappers.size(); i < n; i++)
             {
@@ -118,7 +159,8 @@ public class PSRenderStates
                 shaderInstance.shouldDoShadows = doShadows;
                 shaderInstance.shadowDepthTextureIndex = shaderInstanceShadows.depthBuffer.getDepthTextureIndex();
 
-                return useShader(partialTicks, ticks, shaderInstance);
+                usedLegacyWorldShader = !angelica && useShader(partialTicks, ticks, shaderInstance);
+                return usedLegacyWorldShader;
             case "Depth":
                 depthBuffer.setParentFB(getMCFBO());
                 depthBuffer.setSize(mc.displayWidth, mc.displayHeight);
@@ -135,10 +177,13 @@ public class PSRenderStates
 
     public static void endRenderPass()
     {
+        if (currentRenderPass == null)
+            return;
         switch (currentRenderPass)
         {
             case "Default":
-
+                if (angelica)
+                    AngelicaWorld.finish();
                 break;
             case "Depth":
                 didDepthPass = shaderInstanceDepth.isShaderActive();
@@ -190,6 +235,7 @@ public class PSRenderStates
         Minecraft mc = Minecraft.getMinecraft();
         deallocate();
 
+        angelica = Loader.isModLoaded("angelica");
         String utils = null;
 
         try (InputStream stream = mc.getResourceManager().getResource(new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathShaders + "shaderUtils.frag")).getInputStream())
@@ -202,18 +248,21 @@ public class PSRenderStates
         }
 
         shaderInstance = new ShaderMain(Psychedelicraft.logger);
-        setUpShader(shaderInstance, "shader3D.vert", "shader3D.frag", utils);
+        if (!angelica)
+            setUpShader(shaderInstance, "shader3D.vert", "shader3D.frag", utils);
 
         shaderInstanceDepth = new ShaderMainDepth(Psychedelicraft.logger);
-        setUpShader(shaderInstanceDepth, "shader3D.vert", "shader3DDepth.frag", utils);
+        if (!angelica && !disableDepthBuffer)
+            setUpShader(shaderInstanceDepth, "shader3D.vert", "shader3DDepth.frag", utils);
 
         shaderInstanceShadows = new ShaderShadows(Psychedelicraft.logger);
-        setUpShader(shaderInstanceShadows, "shader3D.vert", "shader3DDepth.frag", utils);
+        if (doShadows && !angelica)
+            setUpShader(shaderInstanceShadows, "shader3D.vert", "shader3DDepth.frag", utils);
 
         //IvOpenGLHelper.checkGLError(Psychedelicraft.logger, "Allocation-Shaders");
 
         // Add order = Application order!
-        effectWrappers.add(new WrapperHeatDistortion(utils));
+        ShaderZero.allocate();
         effectWrappers.add(new WrapperUnderwaterDistortion(utils));
         effectWrappers.add(new WrapperWaterOverlay(utils));
         effectWrappers.add(new WrapperSimpleEffects(utils));
@@ -234,7 +283,7 @@ public class PSRenderStates
 
         setUpRealtimeCacheTexture();
         depthBuffer = new IvDepthBuffer(mc.displayWidth, mc.displayHeight, Psychedelicraft.logger);
-        if (!disableDepthBuffer)
+        if (!angelica && !disableDepthBuffer)
             depthBuffer.allocate();
 
         //IvOpenGLHelper.checkGLError(Psychedelicraft.logger, "Allocation");
@@ -242,6 +291,11 @@ public class PSRenderStates
 
     public static void setUpShader(IvShaderInstance shader, String vertexFile, String fragmentFile, String utils)
     {
+        if ("shader3D.vert".equals(vertexFile))
+        {
+            WorldEffects.setup(shader, vertexFile, fragmentFile, utils);
+            return;
+        }
         IvShaderInstanceMC.trySettingUpShader(shader, new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathShaders + vertexFile), new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathShaders + fragmentFile), utils);
     }
 
@@ -284,8 +338,9 @@ public class PSRenderStates
 
     public static void preRenderSky(float partialTicks)
     {
-        if (renderFakeSkybox)
+        if (renderFakeSkybox && !angelica && isWorldShaderBound())
         {
+            setSky(true);
             setForceColorSafeMode(true);
             float boxSize = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16 * 0.75f;
             float[] fogColor = PSAccessHelperClient.getFogColor();
@@ -298,6 +353,7 @@ public class PSRenderStates
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             setForceColorSafeMode(false);
+            setSky(false);
         }
     }
 
@@ -459,7 +515,7 @@ public class PSRenderStates
         realtimePingPong.setParentFrameBuffer(getMCFBO());
         realtimePingPong.preTick(screenWidth, screenHeight);
 
-        IvDepthBuffer activeDepth = didDepthPass ? depthBuffer : null;
+        IvDepthBuffer activeDepth = didDepthPass ? depthBuffer : sceneDepth;
         for (int i = 0, n = effectWrappers.size(); i < n; i++)
             effectWrappers.get(i).apply(partialTicks, realtimePingPong, activeDepth);
 
@@ -508,6 +564,9 @@ public class PSRenderStates
         currentShader = null;
         currentRenderPass = null;
         didDepthPass = false;
+        ShaderZero.deallocate();
+        SceneDepth.release();
+        sceneDepth = null;
         delete3DShaders();
         deleteRealtimeCacheTexture();
 

@@ -18,6 +18,11 @@ import java.util.List;
 public class PSAchievementList
 {
     public static AchievementPage page;
+    public static Achievement heartAttack;
+    public static Achievement hangover;
+    public static Achievement secondhandSmoke;
+    public static Achievement cancer;
+    public static Achievement cure;
 
     public static Achievement madeMashTub;
     public static Achievement madeDistillery;
@@ -100,6 +105,17 @@ public class PSAchievementList
         achievements.add(driedBrownShrooms);
         driedRedShrooms = new Achievement("achievement.driedRedShrooms", "driedRedShrooms", -7, -2, new ItemStack(PSItems.magicMushroomsRed), madeDryingTable).registerStat();
         achievements.add(driedRedShrooms);
+
+        heartAttack = new Achievement("achievement.psHeartAttack", "psHeartAttack", 4, -4, PSItems.coffeeBeans, null).setSpecial().registerStat();
+        hangover = new Achievement("achievement.psHangover", "psHangover", 4, -2, Items.bed, null).registerStat();
+        secondhandSmoke = new Achievement("achievement.psSmoke", "psSmoke", -8, -6, PSItems.cigar, null).registerStat();
+        cancer = new Achievement("achievement.psCancer", "psCancer", -8, -8, PSItems.cigarette, null).registerStat();
+        cure = new Achievement("achievement.psCure", "psCure", -6, -9, ivorius.psychedelicraft.items.SmokingItems.jollyRancher, cancer).setSpecial().registerStat();
+        achievements.add(heartAttack);
+        achievements.add(hangover);
+        achievements.add(secondhandSmoke);
+        achievements.add(cancer);
+        achievements.add(cure);
 
         page = new AchievementPage(Psychedelicraft.NAME, achievements.toArray(new Achievement[achievements.size()]));
         AchievementPage.registerAchievementPage(page);

@@ -10,6 +10,10 @@ package ivorius.psychedelicraft.client.rendering.shaders;
  */
 public interface ShaderWorld
 {
+    default void captureView() {}
+
+    default void setSky(boolean enabled) {}
+
     public boolean isShaderActive();
 
     int getShaderID();

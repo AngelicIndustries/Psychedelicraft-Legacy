@@ -17,6 +17,15 @@ public class ItemHashMuffin extends ItemFood
     public ItemHashMuffin()
     {
         super(2, 0.1f, false);
+        setAlwaysEdible();
+    }
+
+    @Override
+    public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player)
+    {
+        if (!world.isRemote)
+            super.onEaten(player.capabilities.isCreativeMode ? stack.copy() : stack, world, player);
+        return stack;
     }
 
     @Override

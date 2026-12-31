@@ -31,34 +31,31 @@ public class ItemRiftJar extends ItemBlock
     }
 
     @Override
-    public boolean onItemUse(ItemStack par1ItemStack, EntityPlayer par2EntityPlayer, World par3World, int par4, int par5, int par6, int par7, float par8, float par9, float par10)
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
+                             int side, float hitX, float hitY, float hitZ)
     {
-        if (par3World.getBlock(par4, par5, par6) == Blocks.snow)
-        {
-            par5--;
-        }
-
-        if (par7 != 1)
-        {
+        if (side != 1 || stack.stackSize == 0)
             return false;
-        }
+        if (world.getBlock(x, y, z) != Blocks.snow_layer)
+            y++;
+        if (!player.canPlayerEdit(x, y, z, side, stack)
+                || !world.canPlaceEntityOnSide(field_150939_a, x, y, z, false, side, player, stack))
+            return false;
+        if (world.isRemote)
+            return true;
 
-        par5++;
-
-        int i1 = MathHelper.floor_double((par2EntityPlayer.rotationYaw * 4F) / 360F + 0.5D) & 3;
-
-        par3World.setBlock(par4, par5, par6, field_150939_a, i1, 3);
-
-        TileEntity tileEntity = par3World.getTileEntity(par4, par5, par6);
-        if (tileEntity != null && tileEntity instanceof TileEntityRiftJar)
+        int facing = MathHelper.floor_double(player.rotationYaw * 4.0 / 360 + 0.5) & 3;
+        if (!world.setBlock(x, y, z, field_150939_a, facing, 3))
+            return false;
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityRiftJar)
         {
-            TileEntityRiftJar tileEntityJar = (TileEntityRiftJar) tileEntity;
-
-            tileEntityJar.currentRiftFraction = getRiftFraction(par1ItemStack);
+            ((TileEntityRiftJar) tile).currentRiftFraction = getRiftFraction(stack);
+            tile.markDirty();
+            world.markBlockForUpdate(x, y, z);
         }
-
-        par1ItemStack.stackSize--;
-
+        if (!player.capabilities.isCreativeMode)
+            stack.stackSize--;
         return true;
     }
 

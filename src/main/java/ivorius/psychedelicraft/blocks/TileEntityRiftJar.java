@@ -88,14 +88,14 @@ public class TileEntityRiftJar extends TileEntity implements PartialUpdateHandle
             {
                 float minus = Math.min(0.0004f * fractionOpen * currentRiftFraction + 0.0004f, currentRiftFraction);
 
-                List<EntityLivingBase> entities = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(xCoord - 5.0f, yCoord - 5.0f, zCoord - 2.0f, xCoord + 6.0f, yCoord + 6.0f, zCoord + 6.0f));
+                List<EntityLivingBase> entities = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(xCoord - 5.0f, yCoord - 5.0f, zCoord - 5.0f, xCoord + 6.0f, yCoord + 6.0f, zCoord + 6.0f));
 
                 for (EntityLivingBase entity : entities)
                 {
                     double effect = (5.0f - entity.getDistance(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5)) * 0.2f * minus;
                     DrugProperties drugProperties = DrugProperties.getDrugProperties(entity);
 
-                    if (drugProperties != null)
+                    if (!worldObj.isRemote && effect > 0 && drugProperties != null)
                     {
                         drugProperties.addToDrug("Zero", effect * 5.0f);
                         drugProperties.addToDrug("Power", effect * 35.0f);
@@ -247,7 +247,7 @@ public class TileEntityRiftJar extends TileEntity implements PartialUpdateHandle
 
     public List<EntityRealityRift> getAffectedRifts()
     {
-        return worldObj.getEntitiesWithinAABB(EntityRealityRift.class, AxisAlignedBB.getBoundingBox(xCoord - 2.0f, yCoord + 0.0f, zCoord - 2.0f, xCoord + 3.0f, yCoord + 10.0f, zCoord + 3.0f));
+        return worldObj.getEntitiesWithinAABB(EntityRealityRift.class, AxisAlignedBB.getBoundingBox(xCoord - 2.0f, yCoord + 0.0f, zCoord - 5.0f, xCoord + 3.0f, yCoord + 10.0f, zCoord + 3.0f));
     }
 
     @Override

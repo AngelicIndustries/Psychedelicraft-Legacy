@@ -5,35 +5,41 @@
 
 package ivorius.psychedelicraft;
 
-import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod.EventHandler;
 import cpw.mods.fml.common.Mod.Instance;
+import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.*;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 import ivorius.ivtoolkit.network.PacketExtendedEntityPropertiesData;
-import ivorius.psychedelicraft.network.ClientUpdateHandlers;
 import ivorius.ivtoolkit.network.PacketTileEntityData;
 import ivorius.psychedelicraft.achievements.PSAchievementList;
 import ivorius.psychedelicraft.blocks.BlockJuniperSign;
+import ivorius.psychedelicraft.blocks.HerbPlants;
 import ivorius.psychedelicraft.commands.CommandDrug;
+import ivorius.psychedelicraft.commands.CommandHallucinate;
 import ivorius.psychedelicraft.commands.CommandPsyche;
 import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.crafting.PSCrafting;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluence;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluenceHarmonium;
 import ivorius.psychedelicraft.entities.drugs.DrugRegistry;
+import ivorius.psychedelicraft.entities.drugs.DrugSideEffects;
 import ivorius.psychedelicraft.events.*;
 import ivorius.psychedelicraft.gui.CreativeTabPsyche;
 import ivorius.psychedelicraft.gui.PSGuiHandler;
 import ivorius.psychedelicraft.items.PSItems;
+import ivorius.psychedelicraft.items.SmokingItems;
 import ivorius.psychedelicraft.mods.JuniperCompat;
+import ivorius.psychedelicraft.network.ClientUpdateHandlers;
+import ivorius.psychedelicraft.network.HallucinationMessage;
 import ivorius.psychedelicraft.worldgen.PSWorldGen;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.util.EnumHelper;
 import org.apache.logging.log4j.Logger;
@@ -123,6 +129,9 @@ public class Psychedelicraft
         heartFailure = new DamageSource("heartFailure").setDamageBypassesArmor().setDamageIsAbsolute();
 
         PSRegistryHandler.preInit(event, this);
+        HerbPlants.register();
+        SmokingItems.register();
+        MinecraftForge.EVENT_BUS.register(new DrugSideEffects());
         BlockJuniperSign.register();
         JuniperCompat.preInit();
 
@@ -136,6 +145,7 @@ public class Psychedelicraft
         network.registerMessage(ClientUpdateHandlers.EntityData.class, PacketExtendedEntityPropertiesData.class, 0, Side.CLIENT);
         network.registerMessage(ClientUpdateHandlers.TileData.class, PacketTileEntityData.class, 1, Side.CLIENT);
 
+        network.registerMessage(HallucinationMessage.Handler.class, HallucinationMessage.class, 2, Side.CLIENT);
         proxy.registerRenderers();
 
         creativeTab.tabIcon = PSItems.cannabisLeaf;
@@ -148,6 +158,7 @@ public class Psychedelicraft
         PSRegistryHandler.load(event, this);
 
         PSCrafting.initialize();
+        SmokingItems.recipes();
         PSAchievementList.init();
         PSWorldGen.initWorldGen();
 
@@ -170,6 +181,7 @@ public class Psychedelicraft
     public void serverStarting(FMLServerStartingEvent evt)
     {
         evt.registerServerCommand(new CommandDrug());
+        evt.registerServerCommand(new CommandHallucinate());
         evt.registerServerCommand(new CommandPsyche());
     }
 

@@ -27,45 +27,49 @@ public class WrapperUnderwaterDistortion extends ShaderWrapper<ShaderHeatDistort
         heatDistortionNoiseTexture = new ResourceLocation(Psychedelicraft.MODID, Psychedelicraft.filePathTextures + "heatDistortionNoise.png");
     }
 
+    private static float waterStrength(DrugProperties properties)
+    {
+        float water = PSRenderStates.doWaterDistortion && properties.renderer != null
+                ? properties.renderer.getCurrentWaterDistortion() : 0;
+        float peyote = properties.hasActiveDrugs() ? properties.getDrugValue("Peyote") : 0;
+        return Math.max(water, peyote * 0.173f);
+    }
+
+    private static float heatStrength(DrugProperties properties)
+    {
+        return PSRenderStates.doHeatDistortion && properties.renderer != null
+                ? properties.renderer.getCurrentHeatDistortion() : 0;
+    }
+
     @Override
     public void setShaderValues(float partialTicks, int ticks, IvDepthBuffer depthBuffer)
     {
-        DrugProperties drugProperties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
+        DrugProperties properties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
+        shaderInstance.strength = 0;
+        shaderInstance.depthTextureIndex = 0;
+        if (properties == null)
+            return;
 
-        if (PSRenderStates.doWaterDistortion && drugProperties != null && depthBuffer != null)
+        float water = waterStrength(properties);
+        shaderInstance.strength = Math.max(water, heatStrength(properties));
+        if (shaderInstance.strength > 0)
         {
-            float waterDistortion = drugProperties.renderer.getCurrentWaterDistortion();
-
-            shaderInstance.depthTextureIndex = depthBuffer.getDepthTextureIndex();
+            if (depthBuffer != null)
+                shaderInstance.depthTextureIndex = depthBuffer.getDepthTextureIndex();
             shaderInstance.noiseTextureIndex = PSRenderStates.getTextureIndex(heatDistortionNoiseTexture);
-
-            shaderInstance.strength = waterDistortion;
-            shaderInstance.wobbleSpeed = 0.03f;
-        }
-        else
-        {
-            shaderInstance.strength = 0.0f;
+            shaderInstance.wobbleSpeed = water > 0 ? 0.03f : 0.15f;
         }
     }
 
     @Override
     public void update()
     {
-
     }
 
     @Override
     public boolean wantsDepthBuffer(float partialTicks)
     {
-        DrugProperties drugProperties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
-
-        if (drugProperties != null)
-        {
-            float waterDistortion = PSRenderStates.doWaterDistortion ? drugProperties.renderer.getCurrentWaterDistortion() : 0.0f;
-
-            return waterDistortion > 0.0f;
-        }
-
-        return false;
+        DrugProperties properties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
+        return properties != null && (waterStrength(properties) > 0 || heatStrength(properties) > 0);
     }
 }

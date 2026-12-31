@@ -23,6 +23,8 @@ import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
+import net.minecraft.world.GameRules;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.util.Arrays;
@@ -68,6 +70,17 @@ public class PSEventForgeHandler
             {
                 Psychedelicraft.logger.warn("Failed distorting outgoing text message! Args: " + Arrays.toString(args));
             }
+        }
+    }
+
+    @SubscribeEvent
+    public void onWorldLoad(WorldEvent.Load event)
+    {
+        if (!event.world.isRemote)
+        {
+            GameRules rules = event.world.getGameRules();
+            if (!rules.hasRule("doSleepDeprivation"))
+                rules.addGameRule("doSleepDeprivation", "false");
         }
     }
 

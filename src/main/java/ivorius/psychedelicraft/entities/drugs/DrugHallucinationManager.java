@@ -1,6 +1,8 @@
 package ivorius.psychedelicraft.entities.drugs;
 
 import ivorius.ivtoolkit.math.IvMathHelper;
+import ivorius.psychedelicraft.client.Hallucinations;
+import ivorius.psychedelicraft.network.HallucinationMessage.Type;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MathHelper;
@@ -27,7 +29,52 @@ public class DrugHallucinationManager
     public static final int HALLUCATION_COLOR_BLOOM = 12;
     public static final int HALLUCATION_COLOR_CONTRAST = 13;
 
-    protected final float[] currentMindColor = new float[]{1.0f, 1.0f, 1.0f};
+    private final MindColor pulse = new MindColor(1.0f, 0.0f);
+    private final MindColor bloom = new MindColor(1.37f, 2.094395f);
+    private final MindColor contrast = new MindColor(0.79f, 4.18879f);
+
+    /** Independent oscillators for each tint and each channel. All passes interpolate the same tick pair. */
+    static final class MindColor
+    {
+        private final float rate;
+        private final float phase;
+        private final float[] previous = {1, 1, 1};
+        private final float[] current = {1, 1, 1};
+        private final float[] sampled = new float[3];
+        private boolean initialized;
+
+        MindColor(float rate, float phase)
+        {
+            this.rate = rate;
+            this.phase = phase;
+        }
+
+        void update(int ticks)
+        {
+            updateChannel(0, ticks, 0.0012371f, 0.0017412f);
+            updateChannel(1, ticks, 0.0011239f, 0.0019321f);
+            updateChannel(2, ticks, 0.0011541f, 0.0018682f);
+            initialized = true;
+        }
+
+        private void updateChannel(int index, int ticks, float frequency, float harmonic)
+        {
+            float offset = phase + index * 2.094395f;
+            float target = 0.5f * (1 + MathHelper.sin(ticks * (frequency * rate) + offset) * 0.5f)
+                    * (1 + MathHelper.sin(ticks * (harmonic * rate) + offset) * 0.5f);
+            target = Math.min(1, target);
+            previous[index] = initialized ? current[index] : target;
+            current[index] = IvMathHelper.nearValue(previous[index], target, 0.002f, 0.002f);
+        }
+
+        float[] sample(float partialTicks)
+        {
+            float t = MathHelper.clamp_float(partialTicks, 0, 1);
+            for (int i = 0; i < 3; i++)
+                sampled[i] = previous[i] + t * (current[i] - previous[i]);
+            return sampled;
+        }
+    }
 
     public static void mixColorsDynamic(float[] color, float[] colorBase, float alpha)
     {
@@ -142,7 +189,7 @@ public class DrugHallucinationManager
             totalHallucinationValue += type.currentValue;
         }
 
-        int desiredHallucinations = MathHelper.floor_float(totalHallucinationValue * 4.0f + 0.9f);
+        int desiredHallucinations = MathHelper.floor_float(totalHallucinationValue * 8.0f + 0.9f);
 
         if (activeHallucinations.size() > 0)
         {
@@ -186,9 +233,9 @@ public class DrugHallucinationManager
             }
         }
 
-        currentMindColor[0] = IvMathHelper.nearValue(currentMindColor[0], randomColor(drugProperties.ticksExisted, 0.5f, 0.5f, 0.0012371f, 0.0017412f), 0.002f, 0.002f);
-        currentMindColor[1] = IvMathHelper.nearValue(currentMindColor[1], randomColor(drugProperties.ticksExisted, 0.5f, 0.5f, 0.0011239f, 0.0019321f), 0.002f, 0.002f);
-        currentMindColor[2] = IvMathHelper.nearValue(currentMindColor[2], randomColor(drugProperties.ticksExisted, 0.5f, 0.5f, 0.0011541f, 0.0018682f), 0.002f, 0.002f);
+        pulse.update(drugProperties.ticksExisted);
+        bloom.update(drugProperties.ticksExisted);
+        contrast.update(drugProperties.ticksExisted);
 
         needsDecay = totalHallucinationValue > 0.0f || anyValueActive || !entities.isEmpty() || !activeHallucinations.isEmpty();
     }
@@ -227,13 +274,19 @@ public class DrugHallucinationManager
             return;
         }
 
-        if (getNumberOfHallucinations(DrugHallucinationRastaHead.class) == 0 && (random.nextFloat() < 0.1f && drugProperties.getDrugValue("Cannabis") > 0.4f))
+        if (entities.size() >= 64)
+            return;
+        if (getHallucinationStrength(drugProperties, 1) >= 0.8f && random.nextInt(5) == 0)
+        {
+            Hallucinations.show(player, random.nextBoolean() ? Type.HOSTILE_VILLAGERS : Type.FRIENDLY_ZOMBIES, null, false);
+        }
+        else if (getNumberOfHallucinations(DrugHallucinationRastaHead.class) == 0 && (random.nextFloat() < 0.1f && drugProperties.getDrugValue("Cannabis") > 0.4f))
         {
             entities.add(new DrugHallucinationRastaHead(player));
         }
         else
         {
-            entities.add(new DrugHallucinationEntity(player));
+            Hallucinations.show(player, random.nextBoolean() ? Type.MULTIPLE_ENTITY : Type.SINGLE_ENTITY, null, false);
         }
     }
 
@@ -379,10 +432,8 @@ public class DrugHallucinationManager
     public void applyPulseColor(DrugProperties drugProperties, float[] pulseColor, float partialTicks)
     {
         float val = needsDecay ? getHallucinationMultiplier(HALLUCATION_PULSES) * hallucinationValues.get(HALLUCATION_PULSES) : 0.0f;
-        pulseColor[0] = currentMindColor[0];
-        pulseColor[1] = currentMindColor[1];
-        pulseColor[2] = currentMindColor[2];
-        pulseColor[3] = val;
+        System.arraycopy(pulse.sample(partialTicks), 0, pulseColor, 0, 3);
+        pulseColor[3] = IvMathHelper.clamp(0.0f, val, 1.0f);
     }
 
     public void applyColorBloom(DrugProperties drugProperties, float[] bloomColor, float partialTicks)
@@ -396,7 +447,7 @@ public class DrugHallucinationManager
         if (needsDecay)
         {
             float val = 1.5f * getHallucinationMultiplier(HALLUCATION_COLOR_BLOOM) * hallucinationValues.get(HALLUCATION_COLOR_BLOOM);
-            mixColorsDynamic(currentMindColor, bloomColor, IvMathHelper.clamp(0.0f, val, 1.0f));
+            mixColorsDynamic(bloom.sample(partialTicks), bloomColor, IvMathHelper.clamp(0.0f, val, 1.5f));
         }
     }
 
@@ -411,7 +462,7 @@ public class DrugHallucinationManager
         if (needsDecay)
         {
             float val = getHallucinationMultiplier(HALLUCATION_COLOR_CONTRAST) * hallucinationValues.get(HALLUCATION_COLOR_CONTRAST);
-            mixColorsDynamic(currentMindColor, contrastColor, IvMathHelper.clamp(0.0f, val, 1.0f));
+            mixColorsDynamic(contrast.sample(partialTicks), contrastColor, IvMathHelper.clamp(0.0f, val, 0.8f));
         }
     }
 
@@ -426,6 +477,17 @@ public class DrugHallucinationManager
         return value;
     }
 
+    public float getInversion(DrugProperties properties)
+    {
+        if (!properties.hasActiveDrugs())
+            return 0;
+
+        float value = 0;
+        for (Drug drug : properties.getAllDrugs())
+            value += drug.inversionHallucinationStrength();
+        return MathHelper.clamp_float(value, 0, 1.5f);
+    }
+
     public float getMotionBlur(DrugProperties drugProperties, float partialTicks)
     {
         if (!drugProperties.hasActiveDrugs())
@@ -433,7 +495,7 @@ public class DrugHallucinationManager
 
         float value = 0.0f;
         for (Drug drug : drugProperties.getAllDrugs())
-            value += (1.0f - value) * drug.motionBlur();
+            value += (1.0f - value) * MathHelper.clamp_float(drug.motionBlur(), 0, 1);
         return value;
     }
 

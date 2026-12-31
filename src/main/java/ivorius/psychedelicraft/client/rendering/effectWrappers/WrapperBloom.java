@@ -27,7 +27,7 @@ public class WrapperBloom extends ShaderWrapper<ShaderBloom>
         DrugProperties drugProperties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
 
         shaderInstance.bloom = 0.0f;
-        if (drugProperties != null)
+        if (drugProperties != null && drugProperties.hasActiveDrugs())
             shaderInstance.bloom = drugProperties.hallucinationManager.getBloom(drugProperties, partialTicks);
     }
 

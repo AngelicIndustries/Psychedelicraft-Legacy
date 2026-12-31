@@ -6,12 +6,10 @@
 package ivorius.psychedelicraft.client.rendering.shaders;
 
 import ivorius.ivtoolkit.math.IvMathHelper;
-import ivorius.ivtoolkit.rendering.IvDepthBuffer;
 import ivorius.ivtoolkit.rendering.IvOpenGLTexturePingPong;
-import net.minecraft.client.renderer.OpenGlHelper;
 import org.apache.logging.log4j.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL11.glColor3f;
 
 /**
  * Created by lukas on 18.02.14.
@@ -38,38 +36,36 @@ public class ShaderDigitalDepth extends ShaderDigital
     public void apply(int screenWidth, int screenHeight, float ticks, IvOpenGLTexturePingPong pingPong)
     {
         useShader();
+        try (SceneDepth.Samplers ignored = new SceneDepth.Samplers(depthTextureIndex, digitalTextTexture))
+        {
+            setUniformInts("depthTex", 2);
+            setUniformInts("asciiTex", 3);
+            setUniformInts("tex", 0);
 
-        IvDepthBuffer.bindTextureForSource(OpenGlHelper.lightmapTexUnit + 2, depthTextureIndex);
-        setUniformInts("depthTex", 3);
+            setUniformFloats("totalAlpha", 1.0f);
 
-        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit + 1);
-        glBindTexture(GL_TEXTURE_2D, digitalTextTexture);
-        setUniformInts("asciiTex", 2);
+            float downscale = (float) IvMathHelper.mixEaseInOut(0.0, 0.95, Math.min(digital * 3.0, 1.0f));
+            downscale += digital * 0.05f; //Bigger pixels!
+            float textProgress = (float) IvMathHelper.easeZeroToOne((digital - 0.2f) * 5.0f);
+            float maxColors = digital > 0.4f ? (Math.max(256.0f / ((digital - 0.4f) * 640.0f + 1.0f), 2.0f)) : -1; //Step 3, 0.2 is enough for only 2 colors
+            float saturation = 1.0f - (float) IvMathHelper.easeZeroToOne((digital - 0.6f) * 5.0f);
+            float binaryProgress = (float) IvMathHelper.easeZeroToOne((digital - 0.8f) * 10.0f);
+            textProgress += binaryProgress;
+            float[] newResolution = new float[]{screenWidth * (1.0f + (maxDownscale[0] - 1.0f) * downscale), screenHeight * (1.0f + (maxDownscale[1] - 1.0f) * downscale)};
 
-        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        setUniformInts("tex", 0);
+            setUniformFloats("newResolution", newResolution);
+            setUniformFloats("textProgress", textProgress);
+            setUniformFloats("maxColors", maxColors);
+            setUniformFloats("saturation", saturation);
 
-        setUniformFloats("totalAlpha", 1.0f);
+            setUniformFloats("depthRange", zNear, zFar);
 
-        float downscale = (float) IvMathHelper.mixEaseInOut(0.0, 0.95, Math.min(digital * 3.0, 1.0f));
-        downscale += digital * 0.05f; //Bigger pixels!
-        float textProgress = (float) IvMathHelper.easeZeroToOne((digital - 0.2f) * 5.0f);
-        float maxColors = digital > 0.4f ? (Math.max(256.0f / ((digital - 0.4f) * 640.0f + 1.0f), 2.0f)) : -1; //Step 3, 0.2 is enough for only 2 colors
-        float saturation = 1.0f - (float) IvMathHelper.easeZeroToOne((digital - 0.6f) * 5.0f);
-        float binaryProgress = (float) IvMathHelper.easeZeroToOne((digital - 0.8f) * 10.0f);
-        textProgress += binaryProgress;
-        float[] newResolution = new float[]{screenWidth * (1.0f + (maxDownscale[0] - 1.0f) * downscale), screenHeight * (1.0f + (maxDownscale[1] - 1.0f) * downscale)};
-
-        setUniformFloats("newResolution", newResolution);
-        setUniformFloats("textProgress", textProgress);
-        setUniformFloats("maxColors", maxColors);
-        setUniformFloats("saturation", saturation);
-
-        setUniformFloats("depthRange", zNear, zFar);
-
-        glColor3f(1.0f, 1.0f, 1.0f);
-        drawFullScreen(screenWidth, screenHeight, pingPong);
-
-        stopUsingShader();
+            glColor3f(1.0f, 1.0f, 1.0f);
+            drawFullScreen(screenWidth, screenHeight, pingPong);
+        }
+        finally
+        {
+            stopUsingShader();
+        }
     }
 }

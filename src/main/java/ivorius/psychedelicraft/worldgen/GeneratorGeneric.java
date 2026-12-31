@@ -7,6 +7,7 @@ package ivorius.psychedelicraft.worldgen;
 
 import cpw.mods.fml.common.IWorldGenerator;
 import ivorius.psychedelicraft.config.PSConfig;
+import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.IChunkProvider;
@@ -15,6 +16,7 @@ import net.minecraftforge.common.BiomeDictionary;
 import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.*;
+import java.util.function.IntPredicate;
 
 /**
  * Created by lukas on 11.03.14.
@@ -31,6 +33,33 @@ public class GeneratorGeneric implements IWorldGenerator
         this.biomeEntries = Arrays.asList(biomeEntries);
     }
 
+    public GeneratorGeneric(PlantHabitat habitat, WorldGenerator generator)
+    {
+        this(generator, (random, chunkX, chunkZ, world, provider, chunks, biome) ->
+        {
+            float roll = random.nextFloat();
+            return roll < habitat.maxChance() && roll < habitat.chance(biome) ? 1 : 0;
+        });
+    }
+
+    /** Start at the heightmap and look through the canopy and the air underneath it. */
+    static int surfaceY(World world, int x, int z)
+    {
+        return surfaceY(world.getHeightValue(x, z), world.getActualHeight(), y ->
+        {
+            Block block = world.getBlock(x, y, z);
+            return block.isLeaves(world, x, y, z) || block.isAir(world, x, y, z);
+        });
+    }
+
+    static int surfaceY(int heightMap, int worldHeight, IntPredicate skip)
+    {
+        int y = Math.min(heightMap, worldHeight);
+        while (y > 0 && skip.test(y - 1))
+            y--;
+        return y;
+    }
+
     @Override
     public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider)
     {
@@ -38,7 +67,9 @@ public class GeneratorGeneric implements IWorldGenerator
         if (!ArrayUtils.contains(PSConfig.genDimensions, world.provider.dimensionId))
             return;
 
-        BiomeGenBase biomeGen = world.getBiomeGenForCoords(chunkX * 16 + 8, chunkZ * 16 + 8);
+        int genX = chunkX * 16 + random.nextInt(16) + 8;
+        int genZ = chunkZ * 16 + random.nextInt(16) + 8;
+        BiomeGenBase biomeGen = world.getBiomeGenForCoords(genX, genZ);
 
         int generate = -1;
 
@@ -51,11 +82,14 @@ public class GeneratorGeneric implements IWorldGenerator
 
         for (int i = 0; i < generate; i++)
         {
-            int genX = chunkX * 16 + random.nextInt(16) + 8;
-            int genZ = chunkZ * 16 + random.nextInt(16) + 8;
-            int genY = world.getHeightValue(genX, genZ);
-
-            generator.generate(world, random, genX, genY, genZ);
+            if (i > 0)
+            {
+                genX = chunkX * 16 + random.nextInt(16) + 8;
+                genZ = chunkZ * 16 + random.nextInt(16) + 8;
+            }
+            int genY = surfaceY(world, genX, genZ);
+            if (genY > 0 && genY < world.getActualHeight())
+                generator.generate(world, random, genX, genY, genZ);
         }
     }
 

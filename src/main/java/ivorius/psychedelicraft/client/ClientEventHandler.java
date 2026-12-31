@@ -9,6 +9,7 @@ import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.client.audio.MovingSoundDrug;
 import ivorius.psychedelicraft.client.rendering.DrugEffectInterpreter;
+import ivorius.psychedelicraft.client.rendering.DrugRenderer;
 import ivorius.psychedelicraft.client.rendering.SmoothCameraHelper;
 import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
 import ivorius.psychedelicraft.config.PSConfig;
@@ -25,6 +26,10 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.passive.EntityVillager;
+import ivorius.psychedelicraft.entities.drugs.DrugHallucination;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
@@ -44,12 +49,37 @@ public final class ClientEventHandler {
     @SubscribeEvent
     public void onRenderHand(net.minecraftforge.client.event.RenderHandEvent event) {
         // Forge fires this before clearing depth for the hand. Keep the world depth intact.
-        if ("Depth".equals(PSRenderStates.currentRenderPass) || "Shadows".equals(PSRenderStates.currentRenderPass))
+        if ("Depth".equals(PSRenderStates.currentRenderPass) || "Shadows".equals(PSRenderStates.currentRenderPass)
+                || DrugRenderer.isDetached())
             event.setCanceled(true);
+    }
+
+    private boolean replacingMob;
+    private float partialTicks;
+
+    @SubscribeEvent
+    public void onRenderMob(RenderLivingEvent.Pre event) {
+        if (replacingMob || !(event.entity instanceof EntityZombie || event.entity instanceof EntityVillager))
+            return;
+        DrugProperties drugs = DrugProperties.getDrugProperties(Minecraft.getMinecraft().thePlayer);
+        if (drugs == null || drugs.hallucinationManager.entities.isEmpty())
+            return;
+        for (DrugHallucination effect : drugs.hallucinationManager.entities) {
+            if (effect instanceof MobIllusion) {
+                replacingMob = true;
+                try {
+                    ((MobIllusion) effect).replace(event, partialTicks);
+                } finally {
+                    replacingMob = false;
+                }
+                break;
+            }
+        }
     }
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
+        partialTicks = event.renderTickTime;
         if (event.phase == TickEvent.Phase.START)
             PSBlocks.psycheLeaves.setGraphicsLevel(Minecraft.getMinecraft().gameSettings.fancyGraphics);
     }
@@ -146,5 +176,11 @@ public final class ClientEventHandler {
             if (Psychedelicraft.config.hasChanged())
                 Psychedelicraft.config.save();
         }
+    }
+
+    @SubscribeEvent(priority = cpw.mods.fml.common.eventhandler.EventPriority.LOWEST)
+    public void finishWorldGeometry(net.minecraftforge.client.event.RenderWorldLastEvent event)
+    {
+        PSRenderStates.finishGeometry(event.partialTicks);
     }
 }

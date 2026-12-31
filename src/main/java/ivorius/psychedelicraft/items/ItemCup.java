@@ -48,7 +48,8 @@ public class ItemCup extends ItemFluidContainer implements ItemPouring
     @Override
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player)
     {
-        FluidHelper.drink(stack, player, FLUID_PER_DRINKING, true);
+        if (!world.isRemote)
+            FluidHelper.drink(player.capabilities.isCreativeMode ? stack.copy() : stack, player, FLUID_PER_DRINKING, true);
 
         return super.onEaten(stack, world, player);
     }
@@ -80,6 +81,13 @@ public class ItemCup extends ItemFluidContainer implements ItemPouring
         }
 
         return super.getItemStackDisplayName(stack);
+    }
+
+    @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean advanced)
+    {
+        super.addInformation(stack, player, lines, advanced);
+        LabProducts.addTooltip(getFluid(stack), lines);
     }
 
     @Override

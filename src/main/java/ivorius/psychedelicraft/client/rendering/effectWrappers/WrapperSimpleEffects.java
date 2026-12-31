@@ -7,6 +7,7 @@ package ivorius.psychedelicraft.client.rendering.effectWrappers;
 
 import ivorius.ivtoolkit.rendering.IvDepthBuffer;
 import ivorius.psychedelicraft.Psychedelicraft;
+import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
 import ivorius.psychedelicraft.client.rendering.shaders.ShaderSimpleEffects;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
 import net.minecraft.client.Minecraft;
@@ -26,12 +27,23 @@ public class WrapperSimpleEffects extends ShaderWrapper<ShaderSimpleEffects>
     {
         DrugProperties drugProperties = DrugProperties.getDrugProperties(Minecraft.getMinecraft().renderViewEntity);
 
-        if (drugProperties != null)
+        shaderInstance.pulses[3] = 0;
+        shaderInstance.worldColorization[3] = 0;
+        if (drugProperties != null && drugProperties.hasActiveDrugs())
         {
             shaderInstance.quickColorRotation = drugProperties.hallucinationManager.getQuickColorRotation(drugProperties, partialTicks);
             shaderInstance.slowColorRotation = drugProperties.hallucinationManager.getSlowColorRotation(drugProperties, partialTicks);
             shaderInstance.desaturation = drugProperties.hallucinationManager.getDesaturation(drugProperties, partialTicks);
             shaderInstance.colorIntensification = drugProperties.hallucinationManager.getColorIntensification(drugProperties, partialTicks);
+            shaderInstance.inversion = drugProperties.hallucinationManager.getInversion(drugProperties);
+
+            // Terrain already carries these tints when the legacy world program ran.
+            if (!PSRenderStates.usedLegacyWorldShader)
+            {
+                drugProperties.hallucinationManager.applyPulseColor(drugProperties, shaderInstance.pulses, partialTicks);
+                drugProperties.hallucinationManager.applyContrastColorization(drugProperties, shaderInstance.worldColorization, partialTicks);
+                shaderInstance.worldColorization[3] = Math.min(1, shaderInstance.worldColorization[3]);
+            }
         }
         else
         {
@@ -39,6 +51,7 @@ public class WrapperSimpleEffects extends ShaderWrapper<ShaderSimpleEffects>
             shaderInstance.quickColorRotation = 0.0f;
             shaderInstance.desaturation = 0.0f;
             shaderInstance.colorIntensification = 0.0f;
+            shaderInstance.inversion = 0.0f;
         }
     }
 

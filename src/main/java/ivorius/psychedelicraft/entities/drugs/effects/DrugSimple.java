@@ -14,6 +14,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 public class DrugSimple implements Drug
 {
+    protected int ticksActive;
     protected double effect;
     protected double effectActive;
     protected boolean locked = false;
@@ -38,6 +39,8 @@ public class DrugSimple implements Drug
     public void setActiveValue(double value)
     {
         effectActive = value;
+        if (value <= 0)
+            ticksActive = 0;
     }
 
     @Override
@@ -96,6 +99,7 @@ public class DrugSimple implements Drug
         effect = IvMathHelper.clamp(0.0, effect, 1.0);
 
         effectActive = IvMathHelper.nearValue(effectActive, effect, 0.05, 0.005);
+        ticksActive = getActiveValue() > 0 ? ticksActive + 1 : 0;
     }
 
     @Override
@@ -110,6 +114,7 @@ public class DrugSimple implements Drug
     {
         setDesiredValue(par1NBTTagCompound.getDouble("effect"));
         setActiveValue(par1NBTTagCompound.getDouble("effectActive"));
+        ticksActive = par1NBTTagCompound.getInteger("ticksActive");
         setLocked(par1NBTTagCompound.getBoolean("locked"));
     }
 
@@ -117,7 +122,8 @@ public class DrugSimple implements Drug
     public void writeToNBT(NBTTagCompound compound)
     {
         compound.setDouble("effect", getDesiredValue());
-        compound.setDouble("effectActive", getActiveValue());
+        compound.setDouble("effectActive", effectActive);
+        compound.setInteger("ticksActive", ticksActive);
         compound.setBoolean("locked", isLocked());
     }
 

@@ -5,14 +5,9 @@
 
 package ivorius.psychedelicraft.client.rendering.shaders;
 
-import ivorius.ivtoolkit.rendering.IvDepthBuffer;
 import ivorius.ivtoolkit.rendering.IvOpenGLTexturePingPong;
 import ivorius.ivtoolkit.rendering.IvShaderInstance2D;
-import net.minecraft.client.renderer.OpenGlHelper;
 import org.apache.logging.log4j.Logger;
-
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11.glBindTexture;
 
 /**
  * Created by lukas on 18.02.14.
@@ -32,31 +27,31 @@ public class ShaderHeatDistortions extends IvShaderInstance2D
     @Override
     public boolean shouldApply(float ticks)
     {
-        return strength > 0.0f && depthTextureIndex > 0 && noiseTextureIndex > 0 && super.shouldApply(ticks);
+        return strength > 0.0f && noiseTextureIndex > 0 && super.shouldApply(ticks);
     }
 
     @Override
     public void apply(int screenWidth, int screenHeight, float ticks, IvOpenGLTexturePingPong pingPong)
     {
         useShader();
-
-        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit + 2);
-        glBindTexture(GL_TEXTURE_2D, noiseTextureIndex);
-        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        IvDepthBuffer.bindTextureForSource(OpenGlHelper.lightmapTexUnit + 1, depthTextureIndex);
-
-        for (int i = 0; i < 3; i++)
+        try (SceneDepth.Samplers ignored = new SceneDepth.Samplers(depthTextureIndex, noiseTextureIndex))
         {
-            setUniformInts("tex" + i, i);
+            boolean useDepth = depthTextureIndex > 0;
+            // Keep every active sampler complete even when no depth pass is available.
+            setUniformInts("tex0", 0);
+            setUniformInts("tex2", useDepth ? 2 : 0);
+            setUniformInts("useDepth", useDepth ? 1 : 0);
+            setUniformInts("noiseTex", 3);
+
+            setUniformFloats("totalAlpha", 1.0f);
+            setUniformFloats("ticks", ticks * wobbleSpeed);
+            setUniformFloats("strength", strength);
+
+            drawFullScreen(screenWidth, screenHeight, pingPong);
         }
-        setUniformInts("noiseTex", 3);
-
-        setUniformFloats("totalAlpha", 1.0f);
-        setUniformFloats("ticks", ticks * wobbleSpeed);
-        setUniformFloats("strength", strength);
-
-        drawFullScreen(screenWidth, screenHeight, pingPong);
-
-        stopUsingShader();
+        finally
+        {
+            stopUsingShader();
+        }
     }
 }

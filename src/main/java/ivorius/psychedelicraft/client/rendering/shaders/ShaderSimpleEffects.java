@@ -20,6 +20,9 @@ public class ShaderSimpleEffects extends IvShaderInstance2D
     public float quickColorRotation;
     public float colorIntensification;
     public float desaturation;
+    public float inversion;
+    public final float[] pulses = new float[4];
+    public final float[] worldColorization = new float[4];
 
     public ShaderSimpleEffects(Logger logger)
     {
@@ -30,7 +33,8 @@ public class ShaderSimpleEffects extends IvShaderInstance2D
     public boolean shouldApply(float ticks)
     {
         return (slowColorRotation > 0.0f || quickColorRotation > 0.0f
-                || colorIntensification > 0.0f || desaturation > 0.0f) && super.shouldApply(ticks);
+                || colorIntensification > 0.0f || desaturation > 0.0f || inversion > 0
+                || pulses[3] > 0 || worldColorization[3] > 0) && super.shouldApply(ticks);
     }
 
     @Override
@@ -40,7 +44,10 @@ public class ShaderSimpleEffects extends IvShaderInstance2D
 
         setUniformInts("tex0", 0);
 
-        setUniformFloats("totalAlpha", 1.0f);
+        setUniformFloats("ticks", ticks);
+        setUniformFloats("inversion", inversion);
+        setUniformFloats("pulses", pulses);
+        setUniformFloats("worldColorization", worldColorization);
 
         setUniformFloats("slowColorRotation", slowColorRotation);
         setUniformFloats("quickColorRotation", quickColorRotation);

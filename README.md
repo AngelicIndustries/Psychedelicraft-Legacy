@@ -18,23 +18,28 @@ Farming, brewing and psychedelic effects for Minecraft 1.7.10, maintained by Ang
 
 ## Features
 
-* Crops, drying, fermentation and distillation.
+* Grow belladonna and jimsonweed, or plant morning glory beside an empty grape lattice. Harvest with shears.
+* Dry nine matching ingredients across any slots. A roof keeps rain off the drying table. A lit furnace facing it across a one-block gap adds heat.
 * Grow agave, shear its leaves and distill the fermented juice into mezcal or tequila.
 * Mash ingredients in a wooden vat. Tomatoes from compatible mods can ferment into ketchup.
 * Build with juniper wood, strip logs with an axe and hang bottle racks on walls. Et Futurum Requiem adds juniper boats and more barrel woods when enabled.
 * Age drinks in upright or horizontal barrels. Right-click with a stick to turn a barrel on its side for tapping and redstone output.
-* Drinks, smoking equipment and configurable drug effects.
+* Find finished products in the Psychedelicraft and Drinks creative tabs. The new lab products have no survival recipes yet.
+* Harmonium and rift jars stay available in creative when their crafting recipes are disabled.
 * NEI support for crafting, drying, alcoholic drinks, slurry, pouring, filling and draining machines, and harvesting (optional).
 * WAILA tooltips for the wooden vat, barrel, distillery, flask and drying table: contents and progress (optional).
-* World deformation, hallucinations and configurable visual and audio effects.
+* Watch terrain ripple, change colour and break into patterns. Effects work with the vanilla renderer and Angelica. Shaderpack support depends on the pack's terrain and colour outputs.
 
-Drink names, brewing rules, agave, shot glasses, vat mashing, juniper wood and barrel mechanics follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).
+The new crops, products, brewing and barrel mechanics, drug effects and shaders follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).
 
-Based on [DrugsNotIncluded's continuation](https://github.com/DrugsNotIncluded/Psychedelicraft-Legacy). Angelica integration is under development. Replaces other Psychedelicraft jars; the mod ID remains `psychedelicraft`.
+Based on [DrugsNotIncluded's continuation](https://github.com/DrugsNotIncluded/Psychedelicraft-Legacy). This jar replaces other Psychedelicraft jars and keeps the mod ID `psychedelicraft`.
+
+For a future lab PR, see [the product registry and integration notes](LAB_INTEGRATION.md).
 
 ## Dependencies
 
 * [IvToolkit 1.2.1](https://www.curseforge.com/minecraft/mc-mods/ivtoolkit) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/ivtoolkit) [![git](images/icons/git.png)](https://github.com/Ivorforce/IvToolkit)
+* [UniMixins](https://modrinth.com/mod/unimixins) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/unimixins) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/unimixins/versions) [![git](images/icons/git.png)](https://github.com/LegacyModdingMC/UniMixins/releases)
 
 ## Building
 

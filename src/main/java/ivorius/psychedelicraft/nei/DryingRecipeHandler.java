@@ -3,7 +3,6 @@ package ivorius.psychedelicraft.nei;
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.GuiRecipe;
-import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.crafting.DryingRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
@@ -39,7 +38,7 @@ public class DryingRecipeHandler extends PsycheRecipeHandler
             else if (source instanceof Item) ingredient = new ItemStack((Item) source, 1, OreDictionary.WILDCARD_VALUE);
             else if (source instanceof Block) ingredient = new ItemStack((Block) source, 1, OreDictionary.WILDCARD_VALUE);
             if (ingredient instanceof List && ((List<?>) ingredient).isEmpty()) continue;
-            recipes.add(new DryingRecipe(ingredient, DryingRegistry.dryingResult(source)));
+            recipes.add(new DryingRecipe(source, ingredient));
         }
         return recipes;
     }
@@ -78,8 +77,9 @@ public class DryingRecipeHandler extends PsycheRecipeHandler
     {
         if (mouseOver(gui, recipe, 83, 23, 25, 16))
         {
-            tooltip.add(text("nei.psychedelicraft.drying.wooden", duration(PSConfig.dryingTableTickDuration)));
-            tooltip.add(text("nei.psychedelicraft.drying.iron", duration(PSConfig.ironDryingTableTickDuration)));
+            Object source = ((DryingRecipe) arecipes.get(recipe)).source;
+            tooltip.add(text("nei.psychedelicraft.drying.wooden", duration(DryingRegistry.duration(source, false))));
+            tooltip.add(text("nei.psychedelicraft.drying.iron", duration(DryingRegistry.duration(source, true))));
             tooltip.add(text("nei.psychedelicraft.drying.warmth"));
         }
         return super.handleTooltip(gui, tooltip, recipe);
@@ -87,18 +87,20 @@ public class DryingRecipeHandler extends PsycheRecipeHandler
 
     private class DryingRecipe extends CachedRecipe
     {
+        private final Object source;
         private final List<PositionedStack> inputs = new ArrayList<>();
         private final PositionedStack output;
 
-        private DryingRecipe(Object ingredient, ItemStack result)
+        private DryingRecipe(Object source, Object ingredient)
         {
+            this.source = source;
             for (int i = 0; i < 9; i++)
             {
                 PositionedStack slot = new PositionedStack(ingredient, 25 + i % 3 * 18, 6 + i / 3 * 18);
                 for (ItemStack stack : slot.items) stack.stackSize = 1;
                 inputs.add(slot);
             }
-            output = new PositionedStack(result, 119, 24);
+            output = new PositionedStack(DryingRegistry.dryingResult(source), 119, 24);
         }
 
         @Override

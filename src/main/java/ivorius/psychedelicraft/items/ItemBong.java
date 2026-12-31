@@ -51,24 +51,21 @@ public class ItemBong extends Item
     {
         ItemBongConsumable usedConsumable = getUsedConsumable(player);
 
-        if (usedConsumable != null)
+        DrugProperties properties = DrugProperties.getDrugProperties(player);
+        if (usedConsumable != null && properties != null)
         {
-            if (IvInventoryHelper.consumeInventoryItem(player.inventory, usedConsumable.consumedItem))
+            if (!world.isRemote)
             {
-                DrugProperties drugProperties = DrugProperties.getDrugProperties(player);
-
-                if (drugProperties != null)
+                if (!player.capabilities.isCreativeMode)
                 {
-                    for (DrugInfluence influence : usedConsumable.drugInfluences)
-                    {
-                        drugProperties.addToDrug(influence.clone());
-                    }
-
+                    if (!IvInventoryHelper.consumeInventoryItem(player.inventory, usedConsumable.consumedItem))
+                        return stack;
                     stack.damageItem(1, player);
-
-                    drugProperties.startBreathingSmoke(10 + world.rand.nextInt(10), usedConsumable.smokeColor);
                 }
+                for (DrugInfluence influence : usedConsumable.drugInfluences)
+                    properties.addToDrug(influence.clone());
             }
+            properties.startBreathingSmoke(10 + world.rand.nextInt(10), usedConsumable.smokeColor);
         }
 
         return super.onEaten(stack, world, player);

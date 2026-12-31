@@ -18,10 +18,17 @@ public class WorldGenTilledPatch extends WorldGenerator
 {
     public boolean needsWater;
     public Block block;
+    private final PlantHabitat habitat;
 
     public WorldGenTilledPatch(boolean notify, boolean needsWater, Block block)
     {
+        this(notify, needsWater, block, null);
+    }
+
+    public WorldGenTilledPatch(boolean notify, boolean needsWater, Block block, PlantHabitat habitat)
+    {
         super(notify);
+        this.habitat = habitat;
 
         this.needsWater = needsWater;
         this.block = block;
@@ -45,7 +52,8 @@ public class WorldGenTilledPatch extends WorldGenerator
                 {
                     if (xPlus * xPlus + zPlus * zPlus < range * range && par1World.isAirBlock(par3 + xPlus, par4, par5 + zPlus) && par1World.getBlock(par3 + xPlus, par4 - 1, par5 + zPlus) == Blocks.grass)
                     {
-                        if (par2Random.nextInt(3) == 0)
+                        if (par2Random.nextInt(3) == 0 && (habitat == null
+                                || habitat.chance(par1World.getBiomeGenForCoords(par3 + xPlus, par5 + zPlus)) > 0))
                         {
                             if (needsWater)
                             {
@@ -60,6 +68,8 @@ public class WorldGenTilledPatch extends WorldGenerator
 
                             for (int var11 = 0; var11 < var10; ++var11)
                             {
+                                if (par4 + var11 >= par1World.getActualHeight() || !par1World.isAirBlock(par3 + xPlus, par4 + var11, par5 + zPlus))
+                                    break;
                                 if (block.canBlockStay(par1World, par3 + xPlus, par4 + var11, par5 + zPlus))
                                 {
                                     int meta = 0;

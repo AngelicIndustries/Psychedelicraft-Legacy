@@ -39,6 +39,28 @@ public interface Drug
 
     boolean isLocked();
 
+    /** Server side, after every drug has updated for the current tick. Return true to reset this drug. */
+    default boolean tickSideEffects(EntityLivingBase entity, DrugProperties properties, float pulse, float volume)
+    {
+        return false;
+    }
+
+    default float painMultiplier() { return 1; }
+
+    default float hungerSuppression() { return 0; }
+
+    default float drowsiness() { return 0; }
+
+    default float inversionHallucinationStrength() { return 0; }
+
+    default float weightlessness() { return 0; }
+
+    default float shatteringWaves() { return 0; }
+
+    default float bubblingWaves() { return 0; }
+
+    default float rainbowWaves() { return 0; }
+
     float heartbeatVolume();
 
     float heartbeatSpeed();

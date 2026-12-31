@@ -4,17 +4,19 @@ import cpw.mods.fml.common.Loader;
 import ivorius.ivtoolkit.blocks.IvTileEntityMultiBlock;
 import ivorius.psychedelicraft.blocks.*;
 import ivorius.psychedelicraft.client.TimeText;
-import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.fluids.FluidDistillable;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
 import ivorius.psychedelicraft.fluids.FluidSlurry;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import ivorius.psychedelicraft.items.PSItems;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
 import mcp.mobius.waila.api.IWailaRegistrar;
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -31,9 +33,8 @@ import net.minecraftforge.fluids.IFluidHandler;
 import java.util.List;
 
 /**
- * WAILA tooltips for the wooden vat, barrel, distillery, flask and drying table: what they hold and how far along their
- * work is. The server works the numbers out, since the client doesn't know the machines' timers. Registered by an IMC
- * message, so the mod runs without WAILA.
+ * Crop growth is visible from block metadata. Machine timers come from the server via WAILA's NBT provider.
+ * Registered by an IMC message, so the mod runs without WAILA.
  */
 public class WailaPsychedelicraft implements IWailaDataProvider
 {
@@ -47,6 +48,10 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             registrar.registerBodyProvider(provider, block);
             registrar.registerNBTProvider(provider, block);
         }
+        registrar.registerBodyProvider(provider, BlockAgave.class);
+        registrar.registerBodyProvider(provider, BlockNightshade.class);
+        registrar.registerBodyProvider(provider, BlockMorningGlory.class);
+        registrar.registerBodyProvider(provider, BlockMorningGloryLattice.class);
     }
 
     @Override
@@ -68,12 +73,11 @@ public class WailaPsychedelicraft implements IWailaDataProvider
     {
         if (table.plannedResult == null)
             return;
-        int duration = table.getWorldObj().getBlock(table.xCoord, table.yCoord, table.zCoord) == PSBlocks.dryingTableIron
-                ? PSConfig.ironDryingTableTickDuration : PSConfig.dryingTableTickDuration;
         info.setTag("Result", table.plannedResult.writeToNBT(new NBTTagCompound()));
         info.setFloat("Progress", table.dryingProgress);
         info.setFloat("Heat", table.heatRatio);
-        info.setInteger("Duration", duration);
+        info.setInteger("Duration", table.getDryingDuration());
+        info.setBoolean("Rain", table.isPausedByRain());
     }
 
     private static void woodenVat(TileEntityMashTub vat, FluidStack fluid, NBTTagCompound info)
@@ -171,6 +175,14 @@ public class WailaPsychedelicraft implements IWailaDataProvider
     @Override
     public List<String> getWailaBody(ItemStack stack, List<String> tooltip, IWailaDataAccessor accessor, IWailaConfigHandler config)
     {
+        Block block = accessor.getBlock();
+        if (block instanceof BlockAgave || block instanceof BlockNightshade
+                || block instanceof BlockMorningGlory || block instanceof BlockMorningGloryLattice)
+        {
+            plantInfo(block, accessor.getMetadata(), tooltip);
+            return tooltip;
+        }
+
         NBTTagCompound info = accessor.getNBTData() == null ? null : accessor.getNBTData().getCompoundTag(TAG);
         if (info == null)
             return tooltip;
@@ -181,10 +193,16 @@ public class WailaPsychedelicraft implements IWailaDataProvider
             float progress = info.getFloat("Progress"), heat = info.getFloat("Heat");
             if (result != null)
                 tooltip.add(text("waila.psychedelicraft.makes", result.getDisplayName()));
-            tooltip.add(heat > 0
-                    ? text("waila.psychedelicraft.drying", percent(progress), TimeText.duration((int) ((1.0f - progress) * info.getInteger("Duration") / heat)))
-                    : text("waila.psychedelicraft.dryingCold", percent(progress)));
-            tooltip.add(text("waila.psychedelicraft.heat", percent(heat)));
+            if (info.getBoolean("Rain"))
+                tooltip.add(text("waila.psychedelicraft.dryingRain", percent(progress)));
+            else if (heat > 0)
+            {
+                int remaining = (int) Math.ceil((1.0f - progress) * info.getInteger("Duration") / heat);
+                tooltip.add(text("waila.psychedelicraft.drying", percent(progress), TimeText.duration(remaining)));
+            }
+            else
+                tooltip.add(text("waila.psychedelicraft.dryingCold", percent(progress)));
+            tooltip.add(text("waila.psychedelicraft.heat", Math.round(heat * 100) + "%"));
             return tooltip;
         }
 
@@ -227,6 +245,44 @@ public class WailaPsychedelicraft implements IWailaDataProvider
         if (info.hasKey("Blocked"))
             tooltip.add(EnumChatFormatting.RED + text("waila.psychedelicraft." + info.getString("Blocked")));
         return tooltip;
+    }
+
+    private static void plantInfo(Block block, int age, List<String> tooltip)
+    {
+        Item harvest = null;
+        int maxAge;
+        if (block instanceof BlockMorningGloryLattice)
+        {
+            if (HerbPlants.isDecorative(age))
+            {
+                tooltip.add(text("waila.psychedelicraft.decorative"));
+                return;
+            }
+            age = HerbPlants.latticeAge(age);
+            maxAge = 3;
+            if (age == maxAge) harvest = HerbPlants.morningGloryFlower;
+        }
+        else if (block instanceof BlockMorningGlory)
+            maxAge = 4;
+        else if (block instanceof BlockAgave)
+        {
+            maxAge = BlockAgave.MAX_AGE;
+            if (age > 0) harvest = PSItems.agaveLeaf;
+        }
+        else
+        {
+            maxAge = 7;
+            boolean belladonna = block == HerbPlants.belladonna;
+            if (age == maxAge)
+                harvest = belladonna ? HerbPlants.belladonnaBerries : HerbPlants.jimsonweedPod;
+            else if (age > 0)
+                harvest = belladonna ? HerbPlants.belladonnaLeaf : HerbPlants.jimsonweedLeaf;
+        }
+        tooltip.add(text("waila.psychedelicraft.growth", percent((float) age / maxAge)));
+        if (harvest != null)
+            tooltip.add(text("waila.psychedelicraft.shear", new ItemStack(harvest).getDisplayName()));
+        if (block instanceof BlockMorningGlory)
+            tooltip.add(text("waila.psychedelicraft.lattice"));
     }
 
     private static String percent(float share)

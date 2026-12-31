@@ -7,30 +7,25 @@ package ivorius.psychedelicraft.blocks;
 
 import io.netty.buffer.ByteBuf;
 import ivorius.ivtoolkit.blocks.IvTileEntityHelper;
-import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.ivtoolkit.network.IvNetworkHelperServer;
 import ivorius.ivtoolkit.network.PartialUpdateHandler;
 import ivorius.psychedelicraft.Psychedelicraft;
-import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.crafting.DryingRegistry;
-import ivorius.psychedelicraft.gui.ContainerDryingTable;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.inventory.ISidedInventory;
-import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.util.Direction;
+import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.Constants;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 public class TileEntityDryingTable extends TileEntity implements ISidedInventory, PartialUpdateHandler
 {
@@ -40,86 +35,103 @@ public class TileEntityDryingTable extends TileEntity implements ISidedInventory
 
     public ItemStack[] dryingTableItems = new ItemStack[10];
 
-    public int ticksAlive;
+    private DryingRegistry.Recipe recipe;
+    private int ticksAlive;
+    private double progress;
 
     @Override
     public void updateEntity()
     {
-        super.updateEntity();
-
-        ticksAlive++;
-
-        if (ticksAlive % 30 == 5 && !worldObj.isRemote)
-        {
+        if (!worldObj.isRemote && ticksAlive++ % 10 == 0)
             calculateHeatRatio();
 
-            if (worldObj.getRainStrength(1.0f) > 0.0f && worldObj.getPrecipitationHeight(xCoord, zCoord) == yCoord + 1)
-                dryingProgress = 0;
+        if (recipe == null || heatRatio <= 0 || isPausedByRain())
+            return;
 
-            IvNetworkHelperServer.sendTileEntityUpdatePacket(this, "dryingProgress", Psychedelicraft.network);
-        }
-
-        if (plannedResult != null)
+        int oldSignal = signal(dryingProgress);
+        progress += (double) heatRatio / getDryingDuration();
+        dryingProgress = (float) Math.min(1.0, progress);
+        if (!worldObj.isRemote)
         {
-            dryingProgress += heatRatio / (float)(worldObj.getBlock(xCoord, yCoord, zCoord).equals(PSBlocks.dryingTableIron)
-                    ? PSConfig.ironDryingTableTickDuration : PSConfig.dryingTableTickDuration);
-
-            if (dryingProgress >= 1.0f && !worldObj.isRemote)
+            if (progress >= 1.0)
                 endDryingProcess();
+            else
+            {
+                if (oldSignal != signal(dryingProgress))
+                    worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+                if (ticksAlive % 30 == 0)
+                {
+                    worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, this);
+                    IvNetworkHelperServer.sendTileEntityUpdatePacket(this, "dryingProgress", Psychedelicraft.network);
+                }
+            }
         }
-        else
-        {
-            dryingProgress = 0;
-        }
+    }
+
+    public boolean isPausedByRain()
+    {
+        return worldObj.getRainStrength(1.0f) > 0 && worldObj.getPrecipitationHeight(xCoord, zCoord) == yCoord + 1;
+    }
+
+    static int signal(float ratio)
+    {
+        return MathHelper.clamp_int((int) (ratio * 15), 0, 15);
+    }
+
+    private DryingRegistry.Recipe findRecipe()
+    {
+        return DryingRegistry.findRecipe(Arrays.asList(dryingTableItems).subList(1, dryingTableItems.length), dryingTableItems[0]);
     }
 
     public ItemStack getResult()
     {
-        List<ItemStack> src = new ArrayList<>(dryingTableItems.length - 1);
-        for (int i = 1; i < dryingTableItems.length; i++)
-        {
-            if (dryingTableItems[i] != null)
-                src.add(dryingTableItems[i]);
-        }
+        DryingRegistry.Recipe match = findRecipe();
+        return match == null ? null : match.result();
+    }
 
-        ItemStack itemStack = DryingRegistry.dryingResult(src);
-
-        if (dryingTableItems[0] == null || ItemStack.areItemStacksEqual(itemStack, dryingTableItems[0]))
-            return itemStack;
-
-        return null;
+    public int getDryingDuration()
+    {
+        return recipe == null ? 0 : recipe.duration(getBlockType() == PSBlocks.dryingTableIron);
     }
 
     public void endDryingProcess()
     {
-        dryingProgress = 0;
+        if (recipe != null)
+            recipe.craft(dryingTableItems);
 
-        for (int i = 1; i < 10; i++)
-            dryingTableItems[i] = null;
-
-        if (dryingTableItems[0] == null)
-            dryingTableItems[0] = plannedResult;
-        else
-            dryingTableItems[0].stackSize += plannedResult.stackSize;
-
-        onInventoryChanged();
+        progress = dryingProgress = 0;
+        markDirty();
+        if (worldObj != null && !worldObj.isRemote)
+            worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
     }
 
     public void calculateHeatRatio()
     {
-        float l = worldObj.getBlockLightValue(xCoord, yCoord + 1, zCoord) / 15f;
-        float h = 0;
+        float light = worldObj.getBlockLightValue(xCoord, yCoord + 1, zCoord) / 15f;
+        float temperature = worldObj.getBiomeGenForCoords(xCoord, zCoord).getFloatTemperature(xCoord, yCoord, zCoord);
+        float sun = light * light * (temperature * 0.75f + 0.25f);
+        float heat = Math.min(1.0f, sun * sun);
 
-        if (worldObj.blockExists(xCoord, yCoord, zCoord))
+        for (int side = 0; side < 4; side++)
         {
-            Chunk var48 = worldObj.getChunkFromBlockCoords(xCoord, zCoord);
-            h = var48.getBiomeGenForWorldCoords(xCoord & 15, zCoord & 15, worldObj.getWorldChunkManager()).getFloatTemperature(xCoord, yCoord, zCoord) * 0.75F + 0.25F;
+            int dx = Direction.offsetX[side];
+            int dz = Direction.offsetZ[side];
+            int x = xCoord + dx * 2;
+            int z = zCoord + dz * 2;
+            if (worldObj.blockExists(x, yCoord, z) && worldObj.getBlock(x, yCoord, z) == Blocks.lit_furnace
+                    && worldObj.getBlockMetadata(x, yCoord, z) == Direction.directionToFacing[Direction.rotateOpposite[side]]
+                    && worldObj.isAirBlock(xCoord + dx, yCoord, zCoord + dz))
+                heat += 0.1f;
         }
 
-        heatRatio = IvMathHelper.clamp(0.0f, (l * l * h) * (l * l * h), 1.0f);
-
-        if (!worldObj.isRemote)
+        float previous = heatRatio;
+        heatRatio = heat;
+        if (!worldObj.isRemote && previous != heat)
+        {
+            if (signal(previous) != signal(heat))
+                super.markDirty();
             IvNetworkHelperServer.sendTileEntityUpdatePacket(this, "heatRatio", Psychedelicraft.network);
+        }
     }
 
     @Override
@@ -166,14 +178,14 @@ public class TileEntityDryingTable extends TileEntity implements ISidedInventory
             NBTTagCompound var4 = var2.getCompoundTagAt(slot);
             byte var5 = var4.getByte("Slot");
 
-            if (var5 == 20)
-                this.plannedResult = ItemStack.loadItemStackFromNBT(var4);
-            else if (var5 >= 0 && var5 < this.dryingTableItems.length)
+            if (var5 >= 0 && var5 < this.dryingTableItems.length)
                 this.dryingTableItems[var5] = ItemStack.loadItemStackFromNBT(var4);
         }
 
         heatRatio = par1NBTTagCompound.getFloat("heatRatio");
-        dryingProgress = par1NBTTagCompound.getFloat("dryingProgress");
+        recipe = findRecipe();
+        plannedResult = recipe == null ? null : recipe.result();
+        progress = dryingProgress = recipe == null ? 0 : par1NBTTagCompound.getFloat("dryingProgress");
     }
 
     @Override
@@ -241,16 +253,35 @@ public class TileEntityDryingTable extends TileEntity implements ISidedInventory
     @Override
     public int getInventoryStackLimit()
     {
-        return 1;
+        return 64;
     }
 
     public void onInventoryChanged()
     {
-        plannedResult = getResult();
-        dryingProgress = 0.0f;
-
         markDirty();
-        worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+    }
+
+    @Override
+    public void markDirty()
+    {
+        // Slots and hoppers may change a stack's count without replacing it.
+        DryingRegistry.Recipe next = findRecipe();
+        boolean resetSignal = false;
+        if (next != recipe)
+        {
+            resetSignal = signal(dryingProgress) != 0;
+            progress = dryingProgress = 0;
+            recipe = next;
+            plannedResult = recipe == null ? null : recipe.result();
+        }
+
+        super.markDirty();
+        if (worldObj != null && !worldObj.isRemote)
+        {
+            if (resetSignal)
+                worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
     }
 
     @Override
@@ -278,7 +309,7 @@ public class TileEntityDryingTable extends TileEntity implements ISidedInventory
     @Override
     public boolean isItemValidForSlot(int var1, ItemStack var2)
     {
-        return true;
+        return var1 > 0 && var1 < dryingTableItems.length && DryingRegistry.canDry(var2);
     }
 
     @Override
@@ -308,7 +339,7 @@ public class TileEntityDryingTable extends TileEntity implements ISidedInventory
     @Override
     public boolean canExtractItem(int var1, ItemStack var2, int var3)
     {
-        return true;
+        return var1 == 0;
     }
 
     @Override
@@ -333,7 +364,7 @@ public class TileEntityDryingTable extends TileEntity implements ISidedInventory
         }
         else if ("dryingProgress".equals(context))
         {
-            dryingProgress = buffer.readFloat();
+            progress = dryingProgress = buffer.readFloat();
         }
     }
 }

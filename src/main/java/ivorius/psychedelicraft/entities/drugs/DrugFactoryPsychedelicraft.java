@@ -29,18 +29,26 @@ public class DrugFactoryPsychedelicraft implements DrugFactory
         addDrug("Cocaine", new DrugCocaine(1, 0.0003d), drugs);
         addDrug("Caffeine", new DrugCaffeine(1, 0.0002d), drugs);
         addDrug("Sugar", new DrugSugar(1, 0.0002d), drugs);
+        addDrug("BathSalts", new DrugBathSalts(1, 0.00012d), drugs);
+        addDrug("SleepDeprivation", new DrugSleepDeprivation(), drugs);
+        addDrug("Lsd", new DrugLsd(1, 0.0003d), drugs);
+        addDrug("Atropine", new DrugAtropine(1, 0.0003d), drugs);
+        addDrug("Morphine", new DrugMorphine(1, 0.0003d, false), drugs);
+        addDrug("Methamphetamine", new DrugMorphine(1, 0.0003d, true), drugs);
         addDrug("Warmth", new DrugWarmth(1, 0.004d), drugs);
         addDrug("Peyote", new DrugPeyote(1, 0.0002d), drugs);
         addDrug("Zero", new DrugZero(1, 0.0001d), drugs);
         addDrug("Power", new DrugPower(0.95, 0.0001d), drugs);
         addDrug("Harmonium", new DrugHarmonium(1, 0.0003d), drugs);
+        addDrug("Kava", new DrugKava(1, 0.0002d), drugs);
     }
 
     @Override
     public void addManagedDrugNames(List<String> drugNames)
     {
         Collections.addAll(drugNames, "Alcohol", "Cannabis", "BrownShrooms", "RedShrooms",
-                "Tobacco", "Cocaine", "Caffeine", "Sugar", "Warmth", "Peyote", "Zero", "Power", "Harmonium");
+                "Tobacco", "Cocaine", "Caffeine", "Sugar", "BathSalts", "SleepDeprivation",
+                "Lsd", "Atropine", "Morphine", "Methamphetamine", "Warmth", "Peyote", "Zero", "Power", "Harmonium", "Kava");
     }
 
     public void addDrug(String key, Drug drug, List<Pair<String, Drug>> drugs)
