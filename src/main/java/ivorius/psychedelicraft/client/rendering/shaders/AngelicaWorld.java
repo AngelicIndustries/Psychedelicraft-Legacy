@@ -21,6 +21,7 @@ public final class AngelicaWorld
     private static final Set<Integer> uploaded = new HashSet<>();
     private static WorldEffects effects;
     private static boolean sky;
+    private static boolean clouds;
 
     private AngelicaWorld() {}
 
@@ -56,9 +57,16 @@ public final class AngelicaWorld
         uploaded.clear();
     }
 
+    public static void setClouds(boolean value)
+    {
+        clouds = value;
+        uploaded.clear();
+    }
+
     public static void finish()
     {
         effects = null;
+        clouds = false;
         setSky(false);
     }
 
@@ -91,6 +99,8 @@ public final class AngelicaWorld
         GL20.glUniform3f(GL20.glGetUniformLocation(program, "psPlayer"), pos[0], pos[1], pos[2]);
         vec4(program, "psWaves", effects.waves);
         vec4(program, "psEffects", effects.effects);
+        GL20.glUniform1i(GL20.glGetUniformLocation(program, "psLegacyLsd"), effects.legacyLsd ? 1 : 0);
+        GL20.glUniform1i(GL20.glGetUniformLocation(program, "psClouds"), clouds ? 1 : 0);
         int matrix = GL20.glGetUniformLocation(program, "psFromClip");
         if (matrix >= 0)
             GL20.glUniformMatrix4(matrix, false, MATRIX);

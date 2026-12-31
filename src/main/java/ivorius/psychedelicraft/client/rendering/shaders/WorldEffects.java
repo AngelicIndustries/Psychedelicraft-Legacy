@@ -3,9 +3,11 @@ package ivorius.psychedelicraft.client.rendering.shaders;
 import ivorius.ivtoolkit.rendering.IvShaderInstance;
 import ivorius.ivtoolkit.rendering.IvShaderInstanceMC;
 import ivorius.psychedelicraft.Psychedelicraft;
+import ivorius.psychedelicraft.client.ClientProxy;
 import ivorius.psychedelicraft.entities.drugs.Drug;
 import ivorius.psychedelicraft.entities.drugs.DrugHallucinationManager;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
+import ivorius.psychedelicraft.entities.drugs.effects.DrugLsd;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
@@ -28,6 +30,7 @@ public final class WorldEffects
     public final float[] effects = new float[4];
     public final float[] playerPos = new float[3];
     public final float fractalStrength;
+    public final boolean legacyLsd = ClientProxy.legacyLsdVisuals;
 
     private WorldEffects(EntityLivingBase player, float partialTicks, DrugProperties properties)
     {
@@ -50,7 +53,8 @@ public final class WorldEffects
         effects[1] = manager.getDistantWorldDeformationStrength(properties, partialTicks);
         for (Drug drug : properties.getAllDrugs())
         {
-            waves[3] += drug.bubblingWaves();
+            waves[3] += !legacyLsd && drug instanceof DrugLsd
+                    ? ((DrugLsd) drug).bubblingWaves(effects[0]) : drug.bubblingWaves();
             effects[2] += drug.shatteringWaves();
             effects[3] += drug.rainbowWaves();
         }
@@ -74,6 +78,8 @@ public final class WorldEffects
         shader.setUniformFloats("psEffects", state.effects);
         shader.setUniformFloats("psPlayer", state.playerPos);
         shader.setUniformInts("psSky", 0);
+        shader.setUniformInts("psClouds", 0);
+        shader.setUniformInts("psLegacyLsd", state.legacyLsd ? 1 : 0);
         return state;
     }
 

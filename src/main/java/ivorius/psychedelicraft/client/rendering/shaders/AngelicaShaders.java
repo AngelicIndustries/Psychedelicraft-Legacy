@@ -37,8 +37,8 @@ public final class AngelicaShaders
         String declarations = vertex ? ENABLE + "out vec4 psCoords;\n" : MATERIAL + "in vec4 psCoords;\n";
         String body = vertex
                 ? "\n    psCoords = vec4(0.0);\n    if (psWorldEnabled) {\n"
-                + "        psCoords = vec4(psBands(position), psFractalUV(position));\n"
-                + "        psWarp(gl_Position, position);\n    }\n"
+                + "        psWarp(gl_Position, position);\n"
+                + "        psCoords = vec4(psBands(position, gl_Position.x, _vert_position, length(position)), psFractalUV(position));\n    }\n"
                 : "\n    if (psWorldEnabled) {\n"
                 + "        diffuseColor.rgb = psFractal(diffuseColor.rgb, psCoords.zw, u_BlockTex, psFractalRect, psFractalStrength);\n"
                 + "        diffuseColor.rgb = psRainbow(diffuseColor.rgb, psCoords.xy);\n    }\n";
@@ -63,7 +63,7 @@ public final class AngelicaShaders
                 "if (psWorldEnabled) {\n"
                 + "    vec3 relative = (psFromClip * gl_Position).xyz;\n"
                 + "    psWarp(gl_Position, relative);\n"
-                + "    v_Color.rgb = psRainbow(v_Color.rgb, psBands(relative));\n"
+                + "    v_Color.rgb = psRainbow(v_Color.rgb, psBands(relative, gl_Position.x, relative, 0.0));\n"
                 + "    v_Color.rgb *= mix(vec3(1.0), psSkyTint.rgb * 2.0, psSkyTint.a);\n}");
     }
 
@@ -94,8 +94,9 @@ public final class AngelicaShaders
                 (color ? "psCoords = vec4(0.0);\n" : "")
                 + "if (psWorldEnabled) {\n"
                 + "    vec3 psRelative = (psFromClip * gl_Position).xyz;\n"
-                + (color ? "    psCoords = vec4(psBands(psRelative), psFractalUV(psRelative));\n" : "")
-                + "    psWarp(gl_Position, psRelative);\n}");
+                + "    psWarp(gl_Position, psRelative);\n"
+                + (color ? "    psCoords = vec4(psBands(psRelative, gl_Position.x, psPlayer, 0.0), psFractalUV(psRelative));\n" : "")
+                + "}");
     }
 
     public static String packFragment(String name, String vertex, String fragment)

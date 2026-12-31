@@ -465,3 +465,7 @@ fluid.psc_kava=Kava
 fluid.psc_kava.tooltip=Muffles sounds and slows movement.
 fluid.psc_extract.grade.1=%s (Distilled)
 fluid.psc_extract.grade.2=%s (Double Distilled)
+psychedelicraft.configgui.legacyAlcoholVisuals=Legacy alcohol visuals
+psychedelicraft.configgui.legacyAlcoholVisuals.tooltip=Use the faint HUD overlay and original camera wobble.
+psychedelicraft.configgui.legacyLsdVisuals=Legacy LSD visuals
+psychedelicraft.configgui.legacyLsdVisuals.tooltip=Use the original close-range rainbow bands and ripples.

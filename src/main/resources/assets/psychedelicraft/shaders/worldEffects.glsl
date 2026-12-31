@@ -3,6 +3,8 @@
 uniform vec4 psWaves;   // small, big, wiggle, bubbling
 uniform vec4 psEffects; // ticks, distant deformation, shattering, rainbow
 uniform vec3 psPlayer;
+uniform bool psLegacyLsd;
+uniform bool psClouds;
 const float psTau = 6.28318530718;
 
 float psRipple(vec2 point, vec2 travel, float period)
@@ -33,10 +35,11 @@ void psWarp(inout vec4 clip, vec3 relative)
         clip.y += (psRipple(point.xz, second, 16.0) - psRipple(psPlayer.xz, second, 16.0)) * psWaves.x * 3.0;
         clip.xy *= 1.0 + dist * psWaves.x / 20.0;
     }
-    if (psWaves.w > 0.0)
+    if (psWaves.w > 0.0 && (psLegacyLsd || !psClouds))
     {
         vec2 travel = vec2(t / 2.0, 0.0);
-        clip.y += (psRipple(point.xz, travel, 9.0) - psRipple(psPlayer.xz, travel, 9.0)) * psWaves.w * 3.0;
+        vec2 ripplePoint = psLegacyLsd ? point.xz : clip.xz;
+        clip.y += (psRipple(ripplePoint, travel, 9.0) - psRipple(psPlayer.xz, travel, 9.0)) * psWaves.w * 3.0;
     }
     if (psEffects.z > 0.0)
     {
@@ -67,9 +70,17 @@ void psWarp(inout vec4 clip, vec3 relative)
     }
 }
 
-vec2 psBands(vec3 relative)
+// Sollace's geometry shaders interpolate the phase, then tint each fragment.
+// Sodium supplies a section-local position and fog distance. Iris uses the camera
+// position for packs without a Position attribute or a distance varying.
+vec2 psBands(vec3 relative, float clipX, vec3 position, float fogDistance)
 {
     if (psEffects.w <= 0.0) return vec2(0.0);
+    if (!psLegacyLsd)
+    {
+        float time = psEffects.x * 0.1;
+        return vec2(dot(position, vec3(1.0)) + time + sin(clipX + time), fogDistance);
+    }
     vec3 point = relative + psPlayer;
     float phase = dot(point, vec3(1.0)) * (psTau / 6.0) + mod(psEffects.x, 60.0) * (psTau / 60.0);
     return vec2(phase, length(relative));
@@ -77,7 +88,15 @@ vec2 psBands(vec3 relative)
 
 vec3 psRainbow(vec3 rgb, vec2 bands)
 {
-    if (psEffects.w <= 0.0) return rgb;
+    if (psEffects.w <= 0.0 || (psClouds && !psLegacyLsd)) return rgb;
+    if (!psLegacyLsd)
+    {
+        float angle = bands.x * 1.18;
+        vec3 tint = vec3(sin(angle + 90.0 * 1.18), cos(angle), sin(angle));
+        float scale = bands.y <= 0.0 ? 1.0 : bands.y / 9.0;
+        float blend = psEffects.w * scale * 0.5 * sin(psEffects.x / 100.0);
+        return mix(rgb, rgb * tint, blend);
+    }
     float strength = clamp(psEffects.w, 0.0, 1.0) * smoothstep(0.0, 9.0, bands.y)
                    * (1.0 - smoothstep(25.0, 64.0, bands.y));
     vec3 tint = cos(bands.x + bands.y * 0.16 + vec3(0.0, 2.0943951, 4.1887902));

@@ -8,6 +8,7 @@ package ivorius.psychedelicraft.events;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import ivorius.pscoreutils.events.*;
 import ivorius.psychedelicraft.client.rendering.DrugEffectInterpreter;
+import ivorius.psychedelicraft.client.rendering.DrugRenderer;
 import ivorius.psychedelicraft.client.rendering.GLStateProxy;
 import ivorius.psychedelicraft.client.rendering.SmoothCameraHelper;
 import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
@@ -75,6 +76,7 @@ public class PSCoreHandlerClient
                 drugProperties.renderer.renderOverlaysBeforeShaders(event.partialTicks, mc.renderViewEntity, rendererUpdateCount, mc.displayWidth, mc.displayHeight, drugProperties);
 
             PSRenderStates.postRender(ticks, partialTicks);
+            DrugRenderer.renderAlcoholOverlay(drugProperties, partialTicks, mc.displayWidth, mc.displayHeight);
         }
     }
 

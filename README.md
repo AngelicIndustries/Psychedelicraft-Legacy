@@ -30,6 +30,8 @@ Farming, brewing and psychedelic effects for Minecraft 1.7.10, maintained by Ang
 * WAILA tooltips for the wooden vat, barrel, distillery, flask and drying table: contents and progress (optional).
 * Watch terrain ripple, change colour and break into patterns. Effects work with the vanilla renderer and Angelica. Shaderpack support depends on the pack's terrain and colour outputs.
 
+Under **Visual**, enable **Legacy alcohol visuals** for the faint HUD overlay and original camera wobble, or **Legacy LSD visuals** for the earlier rainbow bands and ripples. Both switches default to off and can be changed independently.
+
 The new crops, products, brewing and barrel mechanics, drug effects and shaders follow [Sollace's Psychedelicraft](https://github.com/Sollace/Psychedelicraft).
 
 Based on [DrugsNotIncluded's continuation](https://github.com/DrugsNotIncluded/Psychedelicraft-Legacy). This jar replaces other Psychedelicraft jars and keeps the mod ID `psychedelicraft`.

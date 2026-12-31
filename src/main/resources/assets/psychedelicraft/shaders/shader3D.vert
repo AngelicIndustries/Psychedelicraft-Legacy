@@ -18,9 +18,9 @@ void main()
     gl_TexCoord[0] = gl_TextureMatrix[0] * gl_MultiTexCoord0;
     gl_TexCoord[1] = gl_TextureMatrix[1] * gl_MultiTexCoord1;
     texFractal0Coords = psFractalUV(relative);
-    psBandCoords = psBands(relative);
     gl_FrontColor = gl_Color;
     gl_FogFragCoord = length(eye.xyz);
     if (psSky == 0)
         psWarp(gl_Position, relative);
+    psBandCoords = psBands(relative, gl_Position.x, gl_Vertex.xyz, gl_FogFragCoord);
 }

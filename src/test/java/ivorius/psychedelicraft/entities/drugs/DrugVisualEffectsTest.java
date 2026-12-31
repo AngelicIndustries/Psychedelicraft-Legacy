@@ -1,6 +1,8 @@
 package ivorius.psychedelicraft.entities.drugs;
 
+import ivorius.psychedelicraft.entities.drugs.effects.DrugAlcohol;
 import ivorius.psychedelicraft.entities.drugs.effects.DrugBathSalts;
+import ivorius.psychedelicraft.entities.drugs.effects.DrugLsd;
 import ivorius.psychedelicraft.entities.drugs.effects.DrugHarmonium;
 import net.minecraft.entity.passive.EntityPig;
 import org.junit.Test;
@@ -11,6 +13,32 @@ import static org.junit.Assert.*;
 
 public class DrugVisualEffectsTest
 {
+    @Test
+    public void alcoholOverlayUsesTheFullLevelAndCapsOpacity()
+    {
+        DrugAlcohol alcohol = new DrugAlcohol(1, 0);
+        alcohol.setActiveValue(0.6);
+        assertEquals(0.35 / 0.75, alcohol.doubleVision(), 0.0001);
+        assertEquals(0.06, alcohol.motionBlur(), 0.0001);
+        assertEquals(0, DrugAlcohol.overlayAlpha(0, 0.5f), 0);
+        assertEquals(0.6f, DrugAlcohol.overlayAlpha(0.6f, 0), 0.0001);
+        assertEquals(0.8f, DrugAlcohol.overlayAlpha(1, 0.9f), 0);
+        assertEquals(0.3f, DrugAlcohol.overlayAlpha(0.6f, (float) (120 * Math.PI)), 0.0001);
+    }
+
+    @Test
+    public void lsdRipplesCanUseTheRenderClockWithoutChangingTheLegacyClock()
+    {
+        DrugLsd lsd = new DrugLsd(1, 0);
+        assertEquals(0, lsd.bubblingWaves(25.5f), 0);
+        lsd.setActiveValue(0.74);
+        float legacy = lsd.bubblingWaves();
+        assertEquals(lsd.bubblingWaves(0), legacy, 0);
+        assertNotEquals(legacy, lsd.bubblingWaves(25.5f), 0.0001);
+        assertEquals(legacy, lsd.bubblingWaves(), 0);
+        assertEquals(0.74, lsd.rainbowWaves(), 0.0001);
+    }
+
     @Test
     public void tintsUseSeparateInterpolatedColoursAndStackWithHarmonium()
     {

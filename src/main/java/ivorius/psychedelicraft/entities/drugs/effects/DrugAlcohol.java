@@ -10,16 +10,14 @@ import cpw.mods.fml.relauncher.SideOnly;
 import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.achievements.PSAchievementList;
+import ivorius.psychedelicraft.client.ClientProxy;
 import ivorius.psychedelicraft.client.rendering.DrugRenderer;
 import ivorius.psychedelicraft.entities.drugs.DrugSideEffects;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.init.Blocks;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 
 import java.util.Random;
@@ -115,16 +113,13 @@ public class DrugAlcohol extends DrugSimple
     @Override
     public void drawOverlays(float partialTicks, EntityLivingBase entity, int updateCounter, int width, int height, DrugProperties drugProperties)
     {
-        float alcohol = (float)getActiveValue();
-        if (alcohol > 0)
-        {
-            float overlayAlpha = (MathHelper.sin(updateCounter / 80F) * alcohol * 0.5F + alcohol);
-            if (overlayAlpha > 0.8F)
-                overlayAlpha = 0.8F;
+        if (ClientProxy.legacyAlcoholVisuals && getActiveValue() > 0)
+            DrugRenderer.drawPortal(overlayAlpha((float) getActiveValue(), updateCounter) * 0.25f, width, height);
+    }
 
-            IIcon portalIcon = Blocks.portal.getIcon(0, 0);
-            DrugRenderer.renderOverlay(overlayAlpha * 0.25f, width, height, TextureMap.locationBlocksTexture, portalIcon.getMinU(), portalIcon.getMinV(), portalIcon.getMaxU(), portalIcon.getMaxV(), 0);
-        }
+    public static float overlayAlpha(float alcohol, float ticks)
+    {
+        return Math.min(0.8f, MathHelper.sin(ticks / 80f) * alcohol * 0.5f + alcohol);
     }
 
     @Override

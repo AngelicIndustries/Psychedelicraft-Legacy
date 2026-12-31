@@ -21,6 +21,8 @@ public class AngelicaShadersTest
         String patched = AngelicaShaders.terrain(path, vertex);
         assertTrue(patched.startsWith("#version 330"));
         assertTrue(patched.indexOf("psWarp(gl_Position, position)") > patched.indexOf("gl_Position ="));
+        assertTrue(patched.contains("uniform bool psLegacyLsd;"));
+        assertTrue(patched.indexOf("psBands(position, gl_Position.x") > patched.indexOf("psWarp(gl_Position, position)"));
         assertSame(patched, AngelicaShaders.terrain(path, patched));
 
         path = "angelica:blocks/block_layer_opaque.fsh";
@@ -59,6 +61,8 @@ public class AngelicaShadersTest
         String fragment = AngelicaShaders.packFragment("gbuffers_terrain", VERTEX, FRAGMENT);
         assertTrue(vertex.startsWith("#version 120"));
         assertTrue(vertex.contains("varying vec4 psCoords;"));
+        assertTrue(vertex.contains("psBands(psRelative, gl_Position.x, psPlayer, 0.0)"));
+        assertTrue(fragment.contains("uniform bool psLegacyLsd;"));
         assertTrue(fragment.contains("varying vec4 psCoords;"));
         assertTrue(fragment.contains("texture2D(gtexture, psUV)"));
         assertFalse(fragment.contains("#if __VERSION__"));

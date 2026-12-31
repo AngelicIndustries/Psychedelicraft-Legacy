@@ -8,20 +8,26 @@ package ivorius.psychedelicraft.client.rendering;
 import ivorius.ivtoolkit.math.IvMathHelper;
 import ivorius.ivtoolkit.rendering.IvOpenGLHelper;
 import ivorius.psychedelicraft.Psychedelicraft;
+import ivorius.psychedelicraft.client.ClientProxy;
 import ivorius.psychedelicraft.client.rendering.shaders.PSRenderStates;
 import ivorius.psychedelicraft.entities.drugs.Drug;
 import ivorius.psychedelicraft.entities.drugs.DrugHallucination;
 import ivorius.psychedelicraft.entities.drugs.DrugProperties;
+import ivorius.psychedelicraft.entities.drugs.effects.DrugAlcohol;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -51,6 +57,56 @@ public class DrugRenderer implements IDrugRenderer
         var8.addVertexWithUV(-offset, -offset, -90.0D, x0, y0);
         var8.draw();
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
+    }
+
+    public static void drawPortal(float alpha, int width, int height)
+    {
+        IIcon icon = Blocks.portal.getIcon(0, 0);
+        renderOverlay(alpha, width, height, TextureMap.locationBlocksTexture,
+                icon.getMinU(), icon.getMinV(), icon.getMaxU(), icon.getMaxV(), 0);
+    }
+
+    // The Forge PORTAL event disappears with the HUD. Draw once after post-processing
+    // on the existing 2D projection, before any HUD or menu can be drawn.
+    public static void renderAlcoholOverlay(DrugProperties properties, float partialTicks, int width, int height)
+    {
+        if (ClientProxy.legacyAlcoholVisuals || properties == null || !properties.hasActiveDrugs())
+            return;
+        float alcohol = properties.getDrugValue("Alcohol");
+        if (alcohol <= 0)
+            return;
+
+        int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        boolean textured = GLStateProxy.isTextureEnabled(OpenGlHelper.defaultTexUnit);
+        boolean blend = GLStateProxy.isEnabled(GL11.GL_BLEND);
+        int src = GLStateProxy.getBlendSFactor();
+        int dst = GLStateProxy.getBlendDFactor();
+        int srcAlpha = GLStateProxy.getBlendSFactorA();
+        int dstAlpha = GLStateProxy.getBlendDFactorA();
+        GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_ENABLE_BIT
+                | GL11.GL_TEXTURE_BIT | GL11.GL_CURRENT_BIT);
+        try
+        {
+            if (unit != OpenGlHelper.defaultTexUnit)
+                OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(false);
+            OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            drawPortal(DrugAlcohol.overlayAlpha(alcohol, partialTicks), width, height);
+        }
+        finally
+        {
+            if (unit != OpenGlHelper.defaultTexUnit)
+                OpenGlHelper.setActiveTexture(unit);
+            GL11.glPopAttrib();
+            // glPopAttrib restores the driver but does not notify the coremod.
+            GLStateProxy.setTextureEnabled(OpenGlHelper.defaultTexUnit, textured);
+            GLStateProxy.setEnabled(GL11.GL_BLEND, blend);
+            GLStateProxy.glBlendFunc(src, dst, srcAlpha, dstAlpha);
+        }
     }
 
     public static void bindTexture(ResourceLocation resourceLocation)
@@ -193,9 +249,24 @@ public class DrugRenderer implements IDrugRenderer
             float sin2 = MathHelper.sin(((rendererUpdateCount + partialTicks) / 170 * (float) Math.PI));
             float sin3 = MathHelper.sin(((rendererUpdateCount + partialTicks) / 190 * (float) Math.PI));
 
-            GL11.glRotatef((rendererUpdateCount + partialTicks) * 3F, 0.0F, 1.0F, 1.0F);
+            float angle = (rendererUpdateCount + partialTicks) * 3F;
+            boolean separateAxes = !ClientProxy.legacyAlcoholVisuals && drugProperties.getDrugValue("Alcohol") > 0;
+            if (separateAxes)
+            {
+                // Match upstream's rotateXYZ(0, angle, angle) and its inverse.
+                GL11.glRotatef(angle, 0, 1, 0);
+                GL11.glRotatef(angle, 0, 0, 1);
+            }
+            else
+                GL11.glRotatef(angle, 0, 1, 1);
             GL11.glScalef(1.0F / (f4 + (wobblyness * sin1) / 2), 1.0F / (f4 + (wobblyness * sin2) / 2), 1.0F / (f4 + (wobblyness * sin3) / 2));
-            GL11.glRotatef(-(rendererUpdateCount + partialTicks) * 3F, 0.0F, 1.0F, 1.0F);
+            if (separateAxes)
+            {
+                GL11.glRotatef(-angle, 0, 0, 1);
+                GL11.glRotatef(-angle, 0, 1, 0);
+            }
+            else
+                GL11.glRotatef(-angle, 0, 1, 1);
         }
 
         float shiftX = DrugEffectInterpreter.getCameraShiftX(drugProperties, (float) rendererUpdateCount + partialTicks);

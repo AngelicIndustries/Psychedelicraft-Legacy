@@ -366,3 +366,7 @@ fluid.psc_kava=卡瓦饮料
 fluid.psc_kava.tooltip=减弱声音并降低移动速度。
 fluid.psc_extract.grade.1=%s（一次蒸馏）
 fluid.psc_extract.grade.2=%s（二次蒸馏）
+psychedelicraft.configgui.legacyAlcoholVisuals=旧版酒精视觉效果
+psychedelicraft.configgui.legacyAlcoholVisuals.tooltip=使用较淡的界面叠层和原版镜头晃动。
+psychedelicraft.configgui.legacyLsdVisuals=旧版 LSD 视觉效果
+psychedelicraft.configgui.legacyLsdVisuals.tooltip=使用原来的近距离彩虹条纹和波纹。

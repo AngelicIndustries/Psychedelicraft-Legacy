@@ -87,6 +87,14 @@ public class PSRenderStates
             AngelicaWorld.setSky(sky);
     }
 
+    public static void setClouds(boolean clouds)
+    {
+        if (isWorldShaderBound())
+            GL20.glUniform1i(GL20.glGetUniformLocation(currentShader.getShaderID(), "psClouds"), clouds ? 1 : 0);
+        if (angelica)
+            AngelicaWorld.setClouds(clouds);
+    }
+
     public static void finishGeometry(float partialTicks)
     {
         if (!angelica || !"Default".equals(currentRenderPass))

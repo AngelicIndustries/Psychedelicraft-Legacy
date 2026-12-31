@@ -73,8 +73,13 @@ public class DrugLsd extends DrugSimple
     @Override
     public float bubblingWaves()
     {
+        return bubblingWaves(ticksActive);
+    }
+
+    public float bubblingWaves(float ticks)
+    {
         float value = (float) getActiveValue();
-        float waves = Math.abs(MathHelper.sin(ticksActive / 30f)) + Math.abs(MathHelper.cos((ticksActive + 15) / 30f));
+        float waves = Math.abs(MathHelper.sin(ticks / 30f)) + Math.abs(MathHelper.cos((ticks + 15) / 30f));
         return value * 0.1f + waves * 0.02f * IvMathHelper.zeroToOne(value, 0, 0.3f);
     }
 

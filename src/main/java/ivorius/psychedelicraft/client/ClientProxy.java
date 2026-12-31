@@ -56,6 +56,8 @@ public class ClientProxy implements PSProxy
     public static float dofFocalBlurFar;
 
     public static double pauseMenuBlur;
+    public static boolean legacyAlcoholVisuals;
+    public static boolean legacyLsdVisuals;
 
     @Override
     public void handleClientUpdate(cpw.mods.fml.common.network.simpleimpl.IMessage message,
@@ -137,6 +139,12 @@ public class ClientProxy implements PSProxy
 
         if (configID == null || configID.equals(CATEGORY_VISUAL))
         {
+            legacyAlcoholVisuals = config.get(CATEGORY_VISUAL, "legacyAlcoholVisuals", false,
+                    "Use the original camera wobble and faint HUD-only alcohol overlay.")
+                    .setLanguageKey("psychedelicraft.configgui.legacyAlcoholVisuals").getBoolean();
+            legacyLsdVisuals = config.get(CATEGORY_VISUAL, "legacyLsdVisuals", false,
+                    "Use the original close-range rainbow bands and ripples for LSD.")
+                    .setLanguageKey("psychedelicraft.configgui.legacyLsdVisuals").getBoolean();
             PSRenderStates.setShader3DEnabled(config.get(CATEGORY_VISUAL, "shaderEnabled", true, "Whether 3D shaders are enabled - disabling them will disable drug visuals, but also fix graphical glitches.").getBoolean());
             PSRenderStates.setShader2DEnabled(config.get(CATEGORY_VISUAL, "shader2DEnabled", true, "Whether 2D shaders are enabled - disabling them will disable drug visuals, but also fix graphical glitches.").getBoolean());
             PSRenderStates.sunFlareIntensity = (float) config.get(CATEGORY_VISUAL, "sunFlareIntensity", 0.25).getDouble();

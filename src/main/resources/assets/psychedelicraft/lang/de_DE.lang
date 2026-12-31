@@ -316,3 +316,7 @@ fluid.psc_kava=Kava
 fluid.psc_kava.tooltip=Dämpft Geräusche und verlangsamt Bewegungen.
 fluid.psc_extract.grade.1=%s (einfach destilliert)
 fluid.psc_extract.grade.2=%s (zweifach destilliert)
+psychedelicraft.configgui.legacyAlcoholVisuals=Klassische Alkoholeffekte
+psychedelicraft.configgui.legacyAlcoholVisuals.tooltip=Schwache HUD-Einblendung und ursprüngliches Kameraschwanken verwenden.
+psychedelicraft.configgui.legacyLsdVisuals=Klassische LSD-Effekte
+psychedelicraft.configgui.legacyLsdVisuals.tooltip=Ursprüngliche Regenbogenstreifen im Nahbereich und Wellen verwenden.
