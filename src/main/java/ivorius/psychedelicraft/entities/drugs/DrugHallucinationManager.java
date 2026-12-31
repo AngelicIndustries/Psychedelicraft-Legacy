@@ -48,11 +48,20 @@ public class DrugHallucinationManager
         return base;
     }
 
+    private static float randomColor(int ticksExisted, float base, float sway, float speed1, float speed2)
+    {
+        base *= 1.0f + MathHelper.sin(ticksExisted * speed1) * sway;
+        base *= 1.0f + MathHelper.sin(ticksExisted * speed2) * sway;
+        return base;
+    }
+
     public final List<DrugHallucination> entities = new ArrayList<>();
 
     public final List<HallucinationType> hallucinationTypes = new ArrayList<>();
     public final List<Integer> activeHallucinations = new ArrayList<>();
     public final Map<Integer, Float> hallucinationValues = new HashMap<>();
+
+    private boolean needsDecay;
 
     public DrugHallucinationManager()
     {
@@ -116,6 +125,11 @@ public class DrugHallucinationManager
 
     public void update(EntityLivingBase entity, DrugProperties drugProperties)
     {
+        if (!drugProperties.hasActiveDrugs() && !needsDecay && entities.isEmpty() && activeHallucinations.isEmpty())
+        {
+            return;
+        }
+
         Random random = entity.getRNG();
 
         updateEntities(entity, drugProperties, random);
@@ -147,27 +161,36 @@ public class DrugHallucinationManager
                 break;
         }
 
-        for (Integer hKey : hallucinationValues.keySet())
+        boolean anyValueActive = false;
+        for (Map.Entry<Integer, Float> entry : hallucinationValues.entrySet())
         {
-            float val = hallucinationValues.get(hKey);
+            Integer hKey = entry.getKey();
+            float val = entry.getValue();
 
             if (activeHallucinations.contains(hKey))
             {
-                float desiredValue = randomColor(random, drugProperties.ticksExisted, getHallucinationMultiplier(hKey), 0.5f, 0.00121f, 0.0019318f);
+                float desiredValue = randomColor(drugProperties.ticksExisted, getHallucinationMultiplier(hKey), 0.5f, 0.00121f, 0.0019318f);
 
                 val = IvMathHelper.nearValue(val, desiredValue, 0.002f, 0.002f);
-                hallucinationValues.put(hKey, val);
+                entry.setValue(val);
             }
-            else
+            else if (val != 0.0f)
             {
                 val = IvMathHelper.nearValue(val, 0.0f, 0.002f, 0.002f);
-                hallucinationValues.put(hKey, val);
+                entry.setValue(val);
+            }
+
+            if (val != 0.0f)
+            {
+                anyValueActive = true;
             }
         }
 
-        currentMindColor[0] = IvMathHelper.nearValue(currentMindColor[0], randomColor(random, drugProperties.ticksExisted, 0.5f, 0.5f, 0.0012371f, 0.0017412f), 0.002f, 0.002f);
-        currentMindColor[1] = IvMathHelper.nearValue(currentMindColor[1], randomColor(random, drugProperties.ticksExisted, 0.5f, 0.5f, 0.0011239f, 0.0019321f), 0.002f, 0.002f);
-        currentMindColor[2] = IvMathHelper.nearValue(currentMindColor[2], randomColor(random, drugProperties.ticksExisted, 0.5f, 0.5f, 0.0011541f, 0.0018682f), 0.002f, 0.002f);
+        currentMindColor[0] = IvMathHelper.nearValue(currentMindColor[0], randomColor(drugProperties.ticksExisted, 0.5f, 0.5f, 0.0012371f, 0.0017412f), 0.002f, 0.002f);
+        currentMindColor[1] = IvMathHelper.nearValue(currentMindColor[1], randomColor(drugProperties.ticksExisted, 0.5f, 0.5f, 0.0011239f, 0.0019321f), 0.002f, 0.002f);
+        currentMindColor[2] = IvMathHelper.nearValue(currentMindColor[2], randomColor(drugProperties.ticksExisted, 0.5f, 0.5f, 0.0011541f, 0.0018682f), 0.002f, 0.002f);
+
+        needsDecay = totalHallucinationValue > 0.0f || anyValueActive || !entities.isEmpty() || !activeHallucinations.isEmpty();
     }
 
     public void updateEntities(EntityLivingBase entity, DrugProperties drugProperties, Random random)
@@ -184,13 +207,16 @@ public class DrugHallucinationManager
             }
         }
 
-        for (Iterator<DrugHallucination> iterator = entities.iterator(); iterator.hasNext(); )
+        if (!entities.isEmpty())
         {
-            DrugHallucination hallucination = iterator.next();
-            hallucination.update();
+            for (Iterator<DrugHallucination> iterator = entities.iterator(); iterator.hasNext(); )
+            {
+                DrugHallucination hallucination = iterator.next();
+                hallucination.update();
 
-            if (hallucination.isDead())
-                iterator.remove();
+                if (hallucination.isDead())
+                    iterator.remove();
+            }
         }
     }
 
@@ -255,8 +281,9 @@ public class DrugHallucinationManager
     public float getHallucinationMultiplier(int hallucination)
     {
         float value = 1.0f;
-        for (HallucinationType type : hallucinationTypes)
+        for (int i = 0, n = hallucinationTypes.size(); i < n; i++)
         {
+            HallucinationType type = hallucinationTypes.get(i);
             if (type.hallucinations.contains(hallucination))
                 value *= IvMathHelper.zeroToOne(type.currentValue, 0.0f, 0.5f);
         }
@@ -265,71 +292,93 @@ public class DrugHallucinationManager
 
     public void receiveChatMessage(EntityLivingBase entity, String message)
     {
-        for (DrugHallucination h : entities)
+        for (int i = 0, n = entities.size(); i < n; i++)
         {
-            h.receiveChatMessage(message, entity);
+            entities.get(i).receiveChatMessage(message, entity);
         }
     }
 
     public float getHallucinationStrength(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return 0.4f * getHallucinationMultiplier(HALLUCATION_ENTITIES) * hallucinationValues.get(HALLUCATION_ENTITIES);
     }
 
     public float getDesaturation(DrugProperties drugProperties, float partialTicks)
     {
-        float value = getHallucinationMultiplier(HALLUCATION_DESATURATION) * hallucinationValues.get(HALLUCATION_DESATURATION);
-        for (Drug drug : drugProperties.getAllDrugs())
-            value += (1.0f - value) * drug.desaturationHallucinationStrength();
+        float value = needsDecay ? getHallucinationMultiplier(HALLUCATION_DESATURATION) * hallucinationValues.get(HALLUCATION_DESATURATION) : 0.0f;
+        if (drugProperties.hasActiveDrugs())
+        {
+            for (Drug drug : drugProperties.getAllDrugs())
+                value += (1.0f - value) * drug.desaturationHallucinationStrength();
+        }
         return value;
     }
 
     public float getColorIntensification(DrugProperties drugProperties, float partialTicks)
     {
-        float value = getHallucinationMultiplier(HALLUCATION_SUPER_SATURATION) * hallucinationValues.get(HALLUCATION_SUPER_SATURATION);
-        for (Drug drug : drugProperties.getAllDrugs())
-            value += (1.0f - value) * drug.superSaturationHallucinationStrength();
+        float value = needsDecay ? getHallucinationMultiplier(HALLUCATION_SUPER_SATURATION) * hallucinationValues.get(HALLUCATION_SUPER_SATURATION) : 0.0f;
+        if (drugProperties.hasActiveDrugs())
+        {
+            for (Drug drug : drugProperties.getAllDrugs())
+                value += (1.0f - value) * drug.superSaturationHallucinationStrength();
+        }
         return value;
     }
 
     public float getSlowColorRotation(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return getHallucinationMultiplier(HALLUCATION_SLOW_COLOR_ROTATION) * hallucinationValues.get(HALLUCATION_SLOW_COLOR_ROTATION);
     }
 
     public float getQuickColorRotation(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return getHallucinationMultiplier(HALLUCATION_QUICK_COLOR_ROTATION) * hallucinationValues.get(HALLUCATION_QUICK_COLOR_ROTATION);
     }
 
     public float getBigWaveStrength(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return 0.6f * getHallucinationMultiplier(HALLUCATION_BIG_WAVES) * hallucinationValues.get(HALLUCATION_BIG_WAVES);
     }
 
     public float getSmallWaveStrength(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return 0.5f * getHallucinationMultiplier(HALLUCATION_SMALL_WAVES) * hallucinationValues.get(HALLUCATION_SMALL_WAVES);
     }
 
     public float getWiggleWaveStrength(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return 0.7f * getHallucinationMultiplier(HALLUCATION_WIGGLE_WAVES) * hallucinationValues.get(HALLUCATION_WIGGLE_WAVES);
     }
 
     public float getSurfaceFractalStrength(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return getHallucinationMultiplier(HALLUCATION_SURFACE_FRACTALS) * hallucinationValues.get(HALLUCATION_SURFACE_FRACTALS);
     }
 
     public float getDistantWorldDeformationStrength(DrugProperties drugProperties, float partialTicks)
     {
+        if (!needsDecay)
+            return 0.0f;
         return getHallucinationMultiplier(HALLUCATION_DISTANT_WORLD_DEFORMATION) * hallucinationValues.get(HALLUCATION_DISTANT_WORLD_DEFORMATION);
     }
 
     public void applyPulseColor(DrugProperties drugProperties, float[] pulseColor, float partialTicks)
     {
-        float val = getHallucinationMultiplier(HALLUCATION_PULSES) * hallucinationValues.get(HALLUCATION_PULSES);
+        float val = needsDecay ? getHallucinationMultiplier(HALLUCATION_PULSES) * hallucinationValues.get(HALLUCATION_PULSES) : 0.0f;
         pulseColor[0] = currentMindColor[0];
         pulseColor[1] = currentMindColor[1];
         pulseColor[2] = currentMindColor[2];
@@ -338,32 +387,50 @@ public class DrugHallucinationManager
 
     public void applyColorBloom(DrugProperties drugProperties, float[] bloomColor, float partialTicks)
     {
-        for (Drug drug : drugProperties.getAllDrugs())
-            drug.applyColorBloom(bloomColor);
+        if (drugProperties.hasActiveDrugs())
+        {
+            for (Drug drug : drugProperties.getAllDrugs())
+                drug.applyColorBloom(bloomColor);
+        }
 
-        float val = 1.5f * getHallucinationMultiplier(HALLUCATION_COLOR_BLOOM) * hallucinationValues.get(HALLUCATION_COLOR_BLOOM);
-        mixColorsDynamic(currentMindColor, bloomColor, IvMathHelper.clamp(0.0f, val, 1.0f));
+        if (needsDecay)
+        {
+            float val = 1.5f * getHallucinationMultiplier(HALLUCATION_COLOR_BLOOM) * hallucinationValues.get(HALLUCATION_COLOR_BLOOM);
+            mixColorsDynamic(currentMindColor, bloomColor, IvMathHelper.clamp(0.0f, val, 1.0f));
+        }
     }
 
     public void applyContrastColorization(DrugProperties drugProperties, float[] contrastColor, float partialTicks)
     {
-        for (Drug drug : drugProperties.getAllDrugs())
-            drug.applyContrastColorization(contrastColor);
+        if (drugProperties.hasActiveDrugs())
+        {
+            for (Drug drug : drugProperties.getAllDrugs())
+                drug.applyContrastColorization(contrastColor);
+        }
 
-        float val = getHallucinationMultiplier(HALLUCATION_COLOR_CONTRAST) * hallucinationValues.get(HALLUCATION_COLOR_CONTRAST);
-        mixColorsDynamic(currentMindColor, contrastColor, IvMathHelper.clamp(0.0f, val, 1.0f));
+        if (needsDecay)
+        {
+            float val = getHallucinationMultiplier(HALLUCATION_COLOR_CONTRAST) * hallucinationValues.get(HALLUCATION_COLOR_CONTRAST);
+            mixColorsDynamic(currentMindColor, contrastColor, IvMathHelper.clamp(0.0f, val, 1.0f));
+        }
     }
 
     public float getBloom(DrugProperties drugProperties, float partialTicks)
     {
-        float value = getHallucinationMultiplier(HALLUCATION_BLOOM) * hallucinationValues.get(HALLUCATION_BLOOM);
-        for (Drug drug : drugProperties.getAllDrugs())
-            value += drug.bloomHallucinationStrength();
+        float value = needsDecay ? getHallucinationMultiplier(HALLUCATION_BLOOM) * hallucinationValues.get(HALLUCATION_BLOOM) : 0.0f;
+        if (drugProperties.hasActiveDrugs())
+        {
+            for (Drug drug : drugProperties.getAllDrugs())
+                value += drug.bloomHallucinationStrength();
+        }
         return value;
     }
 
     public float getMotionBlur(DrugProperties drugProperties, float partialTicks)
     {
+        if (!drugProperties.hasActiveDrugs())
+            return 0.0f;
+
         float value = 0.0f;
         for (Drug drug : drugProperties.getAllDrugs())
             value += (1.0f - value) * drug.motionBlur();

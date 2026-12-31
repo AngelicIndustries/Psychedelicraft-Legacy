@@ -24,6 +24,7 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 /**
  * Created by lukas on 17.02.14.
@@ -89,38 +90,51 @@ public class DrugRenderer implements IDrugRenderer
             effectLensFlare.updateLensFlares();
         }
 
-        Block bID = ActiveRenderInfo.getBlockAtEntityViewpoint(entity.worldObj, entity, 1.0F);
-        wasInWater = bID.getMaterial() == Material.water;
-        //wasInRain = player.worldObj.getRainStrength(1.0f) > 0.0f && player.worldObj.getPrecipitationHeight(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posY)) <= player.posY; //Client can't handle rain
-
-        if (DrugProperties.waterOverlayEnabled)
+        if (DrugProperties.waterOverlayEnabled || PSRenderStates.doWaterDistortion || PSRenderStates.doHeatDistortion)
         {
-            timeScreenWet--;
+            Block bID = ActiveRenderInfo.getBlockAtEntityViewpoint(entity.worldObj, entity, 1.0F);
+            wasInWater = bID.getMaterial() == Material.water;
+            //wasInRain = player.worldObj.getRainStrength(1.0f) > 0.0f && player.worldObj.getPrecipitationHeight(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posY)) <= player.posY; //Client can't handle rain
 
-            if (wasInWater)
+            if (DrugProperties.waterOverlayEnabled)
             {
-                timeScreenWet += 20;
-            }
-            if (wasInRain)
-            {
-                timeScreenWet += 4;
-            }
+                timeScreenWet--;
 
-            timeScreenWet = MathHelper.clamp_int(timeScreenWet, 0, 100);
+                if (wasInWater)
+                {
+                    timeScreenWet += 20;
+                }
+                if (wasInRain)
+                {
+                    timeScreenWet += 4;
+                }
+
+                timeScreenWet = MathHelper.clamp_int(timeScreenWet, 0, 100);
+            }
+        }
+        else
+        {
+            wasInWater = false;
         }
 
-        int playerX = MathHelper.floor_double(entity.posX);
-        int playerY = MathHelper.floor_double(entity.posY);
-        int playerZ = MathHelper.floor_double(entity.posZ);
-        float newHeat = entity.worldObj.getBiomeGenForCoordsBody(playerX, playerZ).getFloatTemperature(playerX, playerY, playerZ);
+        if (PSRenderStates.doHeatDistortion)
+        {
+            int playerX = MathHelper.floor_double(entity.posX);
+            int playerY = MathHelper.floor_double(entity.posY);
+            int playerZ = MathHelper.floor_double(entity.posZ);
+            float newHeat = entity.worldObj.getBiomeGenForCoordsBody(playerX, playerZ).getFloatTemperature(playerX, playerY, playerZ);
 
-        this.currentHeat = IvMathHelper.nearValue(currentHeat, newHeat, 0.01f, 0.01f);
+            this.currentHeat = IvMathHelper.nearValue(currentHeat, newHeat, 0.01f, 0.01f);
+        }
     }
 
     @ParametersAreNonnullByDefault
     @Override
     public void distortScreen(float partialTicks, EntityLivingBase entity, int rendererUpdateCount, DrugProperties drugProperties)
     {
+        if (!drugProperties.hasActiveDrugs())
+            return;
+
         float wobblyness = 0.0f;
         for (Drug drug : drugProperties.getAllDrugs())
             wobblyness += drug.viewWobblyness();
@@ -144,17 +158,17 @@ public class DrugRenderer implements IDrugRenderer
 
         float shiftX = DrugEffectInterpreter.getCameraShiftX(drugProperties, (float) rendererUpdateCount + partialTicks);
         float shiftY = DrugEffectInterpreter.getCameraShiftY(drugProperties, (float) rendererUpdateCount + partialTicks);
-        GL11.glTranslatef(shiftX, shiftY, 0.0f);
+        if (shiftX != 0.0f || shiftY != 0.0f)
+            GL11.glTranslatef(shiftX, shiftY, 0.0f);
     }
 
     public void renderOverlaysBeforeShaders(float partialTicks, EntityLivingBase entity, int updateCounter, int width, int height, DrugProperties drugProperties)
     {
-        IvOpenGLHelper.setUpOpenGLStandard2D(width, height);
-
         effectLensFlare.sunFlareIntensity = PSRenderStates.sunFlareIntensity;
 
         if (effectLensFlare.shouldApply(updateCounter + partialTicks))
         {
+            IvOpenGLHelper.setUpOpenGLStandard2D(width, height);
             effectLensFlare.renderLensFlares(width, height, partialTicks);
         }
     }
@@ -162,6 +176,10 @@ public class DrugRenderer implements IDrugRenderer
     @Override
     public void renderOverlaysAfterShaders(float partialTicks, EntityLivingBase entity, int updateCounter, int width, int height, DrugProperties drugProperties)
     {
+        boolean drawHurt = DrugProperties.hurtOverlayEnabled && (entity.hurtTime > 0 || experiencedHealth < 5F);
+        if (!drawHurt && !drugProperties.hasActiveDrugs() && !drugProperties.hasChanges)
+            return;
+
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glDisable(GL11.GL_ALPHA_TEST);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
@@ -171,16 +189,13 @@ public class DrugRenderer implements IDrugRenderer
         for (Drug drug : drugProperties.getAllDrugs())
             drug.drawOverlays(partialTicks, entity, updateCounter, width, height, drugProperties);
 
-        if (DrugProperties.hurtOverlayEnabled)
+        if (drawHurt)
         {
-            if (entity.hurtTime > 0 || experiencedHealth < 5F)
-            {
-                float p1 = (float) entity.hurtTime / (float) entity.maxHurtTime;
-                float p2 = +(5f - experiencedHealth) / 6f;
+            float p1 = (float) entity.hurtTime / (float) entity.maxHurtTime;
+            float p2 = +(5f - experiencedHealth) / 6f;
 
-                float p = p1 > 0.0F ? p1 : 0.0f + p2 > 0.0F ? p2 : 0.0F;
-                renderOverlay(p, width, height, hurtOverlay, 0.0F, 0.0F, 1.0F, 1.0F, (int) ((1.0F - p) * 40F));
-            }
+            float p = p1 > 0.0F ? p1 : 0.0f + p2 > 0.0F ? p2 : 0.0F;
+            renderOverlay(p, width, height, hurtOverlay, 0.0F, 0.0F, 1.0F, 1.0F, (int) ((1.0F - p) * 40F));
         }
 
         GL11.glDepthMask(true);
@@ -191,9 +206,14 @@ public class DrugRenderer implements IDrugRenderer
     @Override
     public void renderAllHallucinations(float par1, DrugProperties drugProperties)
     {
-        for (DrugHallucination h : drugProperties.hallucinationManager.entities)
+        List<DrugHallucination> entities = drugProperties.hallucinationManager.entities;
+        if (entities.isEmpty())
+            return;
+
+        float alpha = MathHelper.clamp_float(0.0f, drugProperties.hallucinationManager.getHallucinationStrength(drugProperties, par1) * 15.0f, 1.0f);
+        for (int i = 0, n = entities.size(); i < n; i++)
         {
-            h.render(par1, MathHelper.clamp_float(0.0f, drugProperties.hallucinationManager.getHallucinationStrength(drugProperties, par1) * 15.0f, 1.0f));
+            entities.get(i).render(par1, alpha);
         }
     }
 
