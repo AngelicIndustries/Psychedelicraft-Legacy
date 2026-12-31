@@ -69,6 +69,7 @@ public class PSConfig
 
     public static boolean distortIncomingMessages;
     public static boolean distortOutgoingMessages;
+    public static boolean logDistortOutgoingMessageFailures;
 
     public static void loadConfig(String configID)
     {
@@ -122,6 +123,7 @@ public class PSConfig
             slurryHardeningTime = config.get(CATEGORY_BALANCING, "slurryHardeningTime", MINUTE * 30, "Ticks until slurry separates into water and mud, or dirt if mud is unavailable.").getInt();
 
             distortOutgoingMessages = config.getBoolean("distortOutgoingMessages", CATEGORY_BALANCING, true, "Whether the mod should distort chat messages when drugs have been consumed ('slurred speech').");
+            logDistortOutgoingMessageFailures = config.getBoolean("logDistortOutgoingMessageFailures", CATEGORY_BALANCING, true, "Whether to log a warning when an outgoing chat message cannot be distorted (e.g. when another mod replaces the chat component format).");
         }
 
         Psychedelicraft.proxy.loadConfig(configID);

@@ -138,11 +138,12 @@ public class PSCoreHandlerClient
 
         DrugProperties drugProperties = DrugProperties.getDrugProperties(mc.renderViewEntity);
 
-        if (drugProperties != null)
+        if (drugProperties != null && drugProperties.hasActiveDrugs())
         {
             float shiftX = DrugEffectInterpreter.getHandShiftX(drugProperties, (float) rendererUpdateCount + partialTicks);
             float shiftY = DrugEffectInterpreter.getHandShiftY(drugProperties, (float) rendererUpdateCount + partialTicks);
-            GL11.glTranslatef(shiftX, shiftY, 0.0f);
+            if (shiftX != 0.0f || shiftY != 0.0f)
+                GL11.glTranslatef(shiftX, shiftY, 0.0f);
         }
     }
 

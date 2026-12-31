@@ -64,7 +64,7 @@ public class PSEventForgeHandler
                         args[1] = ForgeHooks.newChatWithLinks(modified); // See NetHandlerPlayServer
                 }
             }
-            else
+            else if (PSConfig.logDistortOutgoingMessageFailures)
             {
                 Psychedelicraft.logger.warn("Failed distorting outgoing text message! Args: " + Arrays.toString(args));
             }

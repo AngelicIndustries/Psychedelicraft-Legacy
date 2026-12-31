@@ -26,6 +26,7 @@ import org.lwjgl.opengl.GL20;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class PSRenderStates
@@ -69,33 +70,34 @@ public class PSRenderStates
 
     }
 
+    private static final List<String> DEFAULT_PASSES = Collections.singletonList("Default");
+
     public static List<String> getRenderPasses(float partialTicks)
     {
-        List<String> passes = new ArrayList<>();
-
-        passes.add("Default");
-
+        boolean addDepth = false;
         if (!disableDepthBuffer && depthBuffer.isAllocated() && shaderInstanceDepth.getShaderID() > 0)
         {
-            boolean addDepth = false;
-
-            for (EffectWrapper wrapper : effectWrappers)
+            for (int i = 0, n = effectWrappers.size(); i < n; i++)
             {
-                if (wrapper.wantsDepthBuffer(partialTicks))
+                if (effectWrappers.get(i).wantsDepthBuffer(partialTicks))
                 {
                     addDepth = true;
                     break;
                 }
             }
-
-            if (addDepth)
-                passes.add("Depth");
         }
 
-        if (shaderInstanceShadows.depthBuffer.isAllocated() && shaderInstanceShadows.getShaderID() > 0 && doShadows)
-        {
+        boolean addShadows = doShadows && shaderInstanceShadows.depthBuffer.isAllocated() && shaderInstanceShadows.getShaderID() > 0;
+
+        if (!addDepth && !addShadows)
+            return DEFAULT_PASSES;
+
+        List<String> passes = new ArrayList<>(3);
+        passes.add("Default");
+        if (addDepth)
+            passes.add("Depth");
+        if (addShadows)
             passes.add("Shadows");
-        }
 
         return passes;
     }
@@ -457,8 +459,9 @@ public class PSRenderStates
         realtimePingPong.setParentFrameBuffer(getMCFBO());
         realtimePingPong.preTick(screenWidth, screenHeight);
 
-        for (EffectWrapper effectWrapper : effectWrappers)
-            effectWrapper.apply(partialTicks, realtimePingPong, didDepthPass ? depthBuffer : null);
+        IvDepthBuffer activeDepth = didDepthPass ? depthBuffer : null;
+        for (int i = 0, n = effectWrappers.size(); i < n; i++)
+            effectWrappers.get(i).apply(partialTicks, realtimePingPong, activeDepth);
 
         realtimePingPong.postTick();
 

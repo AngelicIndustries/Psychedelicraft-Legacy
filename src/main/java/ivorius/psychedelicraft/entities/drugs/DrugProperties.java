@@ -46,6 +46,8 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
     public List<DrugInfluence> influences;
 
     public boolean hasChanges;
+    private boolean anyActiveDrugs;
+    private boolean speedModifierDirty = true;
 
     public IDrugRenderer renderer;
     public DrugMessageDistorter messageDistorter;
@@ -95,9 +97,19 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         }
     }
 
+    public boolean hasActiveDrugs()
+    {
+        return anyActiveDrugs;
+    }
+
     public void addDrug(String drugName, Drug drug)
     {
         drugs.put(drugName, drug);
+        if (drug != null && drug.getActiveValue() > 0.0)
+        {
+            anyActiveDrugs = true;
+            speedModifierDirty = true;
+        }
     }
 
     @Nullable
@@ -120,6 +132,8 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         }
 
         hasChanges = true;
+        anyActiveDrugs = true;
+        speedModifierDirty = true;
         drugs.get(drugName).addToDesiredValue(effect);
     }
 
@@ -132,12 +146,16 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         }
 
         hasChanges = true;
+        anyActiveDrugs = true;
+        speedModifierDirty = true;
         drugs.get(drugName).setDesiredValue(effect);
     }
 
     public void addToDrug(DrugInfluence influence)
     {
         hasChanges = true;
+        anyActiveDrugs = true;
+        speedModifierDirty = true;
         influences.add(influence);
     }
 
@@ -186,7 +204,7 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
     {
         Random random = entity.getRNG();
 
-        if (ticksExisted % 5 == 0) //4 times / sec is enough
+        if (ticksExisted % 5 == 0 && !influences.isEmpty()) //4 times / sec is enough
         {
             for (Iterator<DrugInfluence> iterator = influences.iterator(); iterator.hasNext(); )
             {
@@ -198,11 +216,14 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
             }
         }
 
-        for (String key : drugs.keySet())
+        boolean active = false;
+        for (Drug drug : drugs.values())
         {
-            Drug drug = drugs.get(key);
             drug.update(entity, this);
+            if (drug.getActiveValue() > 0.0)
+                active = true;
         }
+        anyActiveDrugs = active;
 
         if (entity.worldObj.isRemote)
         {
@@ -214,64 +235,67 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
             if (delayUntilBreath > 0)
                 delayUntilBreath--;
 
-            if (delayUntilHeartbeat == 0)
+            if (active)
             {
-                float heartbeatVolume = 0.0f;
-                for (Drug drug : getAllDrugs())
-                    heartbeatVolume += drug.heartbeatVolume();
-
-                if (heartbeatVolume > 0.0f)
+                if (delayUntilHeartbeat == 0)
                 {
-                    float speed = 1.0f;
+                    float heartbeatVolume = 0.0f;
                     for (Drug drug : getAllDrugs())
-                        speed += drug.heartbeatSpeed();
+                        heartbeatVolume += drug.heartbeatVolume();
 
-                    // A pulse at or below 1 used to give a negative or endless delay, and the heart never beat again.
-                    // Slow pulses now wait up to 350 ticks, as upstream does, and no delay is longer than that.
-                    delayUntilHeartbeat = speed <= 1.0f
-                            ? MathHelper.ceiling_float_int(350.0f * (speed == 1.0f ? 1.0f : 1.0f - speed))
-                            : Math.min(350, MathHelper.floor_float(35.0f / (speed - 1.0f)));
-                    entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "heartBeat", heartbeatVolume, speed, false);
+                    if (heartbeatVolume > 0.0f)
+                    {
+                        float speed = 1.0f;
+                        for (Drug drug : getAllDrugs())
+                            speed += drug.heartbeatSpeed();
+
+                        // A pulse at or below 1 used to give a negative or endless delay, and the heart never beat again.
+                        // Slow pulses now wait up to 350 ticks, as upstream does, and no delay is longer than that.
+                        delayUntilHeartbeat = speed <= 1.0f
+                                ? MathHelper.ceiling_float_int(350.0f * (speed == 1.0f ? 1.0f : 1.0f - speed))
+                                : Math.min(350, MathHelper.floor_float(35.0f / (speed - 1.0f)));
+                        entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "heartBeat", heartbeatVolume, speed, false);
+                    }
                 }
-            }
 
-            if (delayUntilBreath == 0)
-            {
-                float breathVolume = 0.0f;
-                for (Drug drug : getAllDrugs())
-                    breathVolume += drug.breathVolume();
-
-                lastBreathWasIn = !lastBreathWasIn;
-
-                if (breathVolume > 0.0f)
+                if (delayUntilBreath == 0)
                 {
-                    float speed = 1.0f;
+                    float breathVolume = 0.0f;
                     for (Drug drug : getAllDrugs())
-                        speed += drug.breathSpeed();
-                    delayUntilBreath = MathHelper.floor_float(30.0f / speed);
+                        breathVolume += drug.breathVolume();
 
-                    entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "breath", breathVolume, speed * 0.1f + 0.9f + (lastBreathWasIn ? 0.15f : 0.0f), false);
+                    lastBreathWasIn = !lastBreathWasIn;
+
+                    if (breathVolume > 0.0f)
+                    {
+                        float speed = 1.0f;
+                        for (Drug drug : getAllDrugs())
+                            speed += drug.breathSpeed();
+                        delayUntilBreath = MathHelper.floor_float(30.0f / speed);
+
+                        entity.worldObj.playSound(entity.posX, entity.posY, entity.posZ, Psychedelicraft.modBase + "breath", breathVolume, speed * 0.1f + 0.9f + (lastBreathWasIn ? 0.15f : 0.0f), false);
+                    }
                 }
-            }
 
-            if (entity.onGround)
-            {
-                float jumpChance = 0.0f;
-                for (Drug drug : getAllDrugs())
-                    jumpChance += drug.randomJumpChance();
+                if (entity.onGround)
+                {
+                    float jumpChance = 0.0f;
+                    for (Drug drug : getAllDrugs())
+                        jumpChance += drug.randomJumpChance();
 
-                if (random.nextFloat() < jumpChance)
-                    PSAccessHelperEntity.jump(entity);
-            }
+                    if (random.nextFloat() < jumpChance)
+                        PSAccessHelperEntity.jump(entity);
+                }
 
-            if (!entity.isSwingInProgress)
-            {
-                float punchChance = 0.0f;
-                for (Drug drug : getAllDrugs())
-                    punchChance += drug.randomPunchChance();
+                if (!entity.isSwingInProgress)
+                {
+                    float punchChance = 0.0f;
+                    for (Drug drug : getAllDrugs())
+                        punchChance += drug.randomPunchChance();
 
-                if (random.nextFloat() < punchChance)
-                    entity.swingItem();
+                    if (random.nextFloat() < punchChance)
+                        entity.swingItem();
+                }
             }
         }
 
@@ -299,7 +323,11 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         if (renderer != null && entity.worldObj.isRemote)
             renderer.update(this, entity);
 
-        changeDrugModifierMultiply(entity, SharedMonsterAttributes.movementSpeed, getSpeedModifier(entity));
+        if (active || speedModifierDirty)
+        {
+            changeDrugModifierMultiply(entity, SharedMonsterAttributes.movementSpeed, active ? getSpeedModifier(entity) : 1.0F);
+            speedModifierDirty = active;
+        }
 
         ticksExisted++;
 
@@ -349,6 +377,8 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
         }
 
         this.ticksExisted = tagCompound.getInteger("drugsTicksExisted");
+        this.anyActiveDrugs = true;
+        this.speedModifierDirty = true;
 
         if (fromPacket)
             hasChanges = true;
@@ -387,11 +417,18 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public void wakeUp(EntityLivingBase entity)
     {
-        for (String key : drugs.keySet())
-            drugs.get(key).onWakeUp(entity, this);
+        boolean active = false;
+        for (Drug drug : drugs.values())
+        {
+            drug.onWakeUp(entity, this);
+            if (drug.getActiveValue() > 0.0)
+                active = true;
+        }
         influences.clear();
 
         hasChanges = true;
+        anyActiveDrugs = active;
+        speedModifierDirty = true;
     }
 
     public void receiveChatMessage(EntityLivingBase entity, String message)
@@ -401,6 +438,9 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public float getSpeedModifier(EntityLivingBase entity)
     {
+        if (!anyActiveDrugs)
+            return 1.0F;
+
         float modifier = 1.0F;
         for (Drug drug : getAllDrugs())
             modifier *= drug.speedModifier();
@@ -410,6 +450,9 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public float getDigSpeedModifier(EntityLivingBase entity)
     {
+        if (!anyActiveDrugs)
+            return 1.0F;
+
         float modifier = 1.0F;
         for (Drug drug : getAllDrugs())
             modifier *= drug.digSpeedModifier();
@@ -419,6 +462,9 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public EntityPlayer.EnumStatus getDrugSleepStatus()
     {
+        if (!anyActiveDrugs)
+            return null;
+
         for (Drug drug : getAllDrugs())
         {
             EntityPlayer.EnumStatus status = drug.getSleepStatus();
@@ -431,6 +477,9 @@ public class DrugProperties implements IExtendedEntityProperties, PartialUpdateH
 
     public float getSoundMultiplier()
     {
+        if (!anyActiveDrugs)
+            return 1.0F;
+
         float modifier = 1.0F;
         for (Drug drug : getAllDrugs())
             modifier *= drug.soundVolumeModifier();

@@ -18,6 +18,9 @@ public class DrugMusicManager
     {
         if (activeDrug == null)
         {
+            if (!drugProperties.hasActiveDrugs())
+                return;
+
             for (String drugName : drugProperties.getAllDrugNames())
             {
                 if (PSConfig.hasBGM(drugName) && drugProperties.getDrugValue(drugName) >= PLAY_THRESHOLD)
