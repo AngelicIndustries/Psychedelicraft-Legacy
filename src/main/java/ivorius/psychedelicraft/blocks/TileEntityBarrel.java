@@ -8,7 +8,9 @@ package ivorius.psychedelicraft.blocks;
 import ivorius.ivtoolkit.blocks.IvTileEntityHelper;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import ivorius.psychedelicraft.items.Drinkware;
 import net.minecraft.block.Block;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
@@ -35,6 +37,58 @@ public class TileEntityBarrel extends TileFluidHandler
     public float tapRotation = 0.0f;
     public int timeLeftTapOpen = 0;
 
+    // A fitted barrel remembers the dry barrel's placement and name. Old barrels have no fitting.
+    ItemStack dryBarrel;
+    private FluidStack finishing;
+    private int brewTicks;
+
+    public void fit(ItemStack dry)
+    {
+        dryBarrel = dry.copy();
+        changed();
+    }
+
+    boolean sealed() { return finishing != null; }
+
+    void pitch(FluidStack result, int ticks)
+    {
+        finishing = result;
+        brewTicks = ticks;
+        timeFermented = 0;
+        changed();
+    }
+
+    void saveFitting(NBTTagCompound data)
+    {
+        if (dryBarrel == null) return;
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setTag("Dry", dryBarrel.writeToNBT(new NBTTagCompound()));
+        tag.setInteger("Progress", timeFermented);
+        if (sealed())
+        {
+            tag.setTag("Result", finishing.writeToNBT(new NBTTagCompound()));
+            tag.setInteger("Ticks", brewTicks);
+        }
+        data.setTag("Tap", tag);
+    }
+
+    void readFitting(NBTTagCompound data)
+    {
+        dryBarrel = null;
+        finishing = null;
+        if (!data.hasKey("Tap")) return;
+        NBTTagCompound tag = data.getCompoundTag("Tap");
+        ItemStack dry = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("Dry"));
+        // Keep the fitting and sealed batch across temporary changes to the pack settings.
+        if (dry == null || (Drinkware.sharedBarrel() && dry.getItem() != Drinkware.barrel())) return;
+        dryBarrel = dry;
+        timeFermented = tag.getInteger("Progress");
+        brewTicks = tag.getInteger("Ticks");
+        FluidStack result = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("Result"));
+        if (result != null && result.amount == tank.getFluidAmount() && brewTicks > 0)
+            finishing = result;
+    }
+
     public TileEntityBarrel()
     {
         tank = new FluidTank(BARREL_CAPACITY);
@@ -60,8 +114,16 @@ public class TileEntityBarrel extends TileFluidHandler
             }
             else if (!worldObj.isRemote)
             {
-                FluidStack fluid = tank.getFluid();
-                ((FluidFermentable) fluid.getFluid()).fermentStep(fluid, false);
+                if (sealed())
+                {
+                    tank.setFluid(finishing);
+                    finishing = null;
+                }
+                else
+                {
+                    FluidStack fluid = tank.getFluid();
+                    ((FluidFermentable) fluid.getFluid()).fermentStep(fluid, false);
+                }
                 timeFermented = 0;
                 notifyBack(false);
                 changed();
@@ -134,9 +196,21 @@ public class TileEntityBarrel extends TileFluidHandler
     }
 
     @Override
+    public boolean canFill(ForgeDirection from, Fluid fluid)
+    {
+        return !isInvalid() && !sealed() && super.canFill(from, fluid);
+    }
+
+    @Override
+    public boolean canDrain(ForgeDirection from, Fluid fluid)
+    {
+        return !isInvalid() && !sealed() && super.canDrain(from, fluid);
+    }
+
+    @Override
     public int fill(ForgeDirection from, FluidStack resource, boolean doFill)
     {
-        if (resource == null || resource.amount <= 0)
+        if (isInvalid() || sealed() || resource == null || resource.amount <= 0)
             return 0;
 
         int fill = super.fill(from, resource, doFill);
@@ -163,7 +237,7 @@ public class TileEntityBarrel extends TileFluidHandler
     @Override
     public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
     {
-        if (maxDrain <= 0)
+        if (isInvalid() || sealed() || maxDrain <= 0)
             return null;
 
         FluidStack drain = super.drain(from, maxDrain, doDrain);
@@ -184,6 +258,7 @@ public class TileEntityBarrel extends TileFluidHandler
     {
         super.writeToNBT(nbttagcompound);
 
+        saveFitting(nbttagcompound);
         nbttagcompound.setInteger("barrelWoodType", barrelWoodType);
 
         nbttagcompound.setInteger("timeFermented", timeFermented);
@@ -231,6 +306,7 @@ public class TileEntityBarrel extends TileFluidHandler
             timeFermented = nbttagcompound.getInteger("timeFermented");
         }
 
+        readFitting(nbttagcompound);
         timeLeftTapOpen = nbttagcompound.getInteger("timeLeftTapOpen");
         tapRotation = nbttagcompound.getFloat("tapRotation");
     }
@@ -257,6 +333,7 @@ public class TileEntityBarrel extends TileFluidHandler
 
     public int getNeededFermentationTime()
     {
+        if (sealed()) return brewTicks;
         FluidStack fluidStack = tank.getFluid();
         if (fluidStack != null && fluidStack.getFluid() instanceof FluidFermentable)
         {

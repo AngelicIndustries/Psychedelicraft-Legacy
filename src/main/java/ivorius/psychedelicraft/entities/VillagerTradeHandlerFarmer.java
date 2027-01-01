@@ -6,6 +6,7 @@
 package ivorius.psychedelicraft.entities;
 
 import cpw.mods.fml.common.registry.VillagerRegistry;
+import ivorius.psychedelicraft.mods.GrowthcraftGrapes;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.village.MerchantRecipeList;
@@ -20,7 +21,7 @@ public class VillagerTradeHandlerFarmer implements VillagerRegistry.IVillageTrad
     @Override
     public void manipulateTradesForVillager(EntityVillager villager, MerchantRecipeList recipeList, Random random)
     {
-        VillagerRegistry.addEmeraldSellRecipe(villager, recipeList, random, PSItems.wineGrapes, 0.5f, 1, 1);
+        VillagerRegistry.addEmeraldSellRecipe(villager, recipeList, random, GrowthcraftGrapes.fruit(), 0.5f, 1, 1);
         VillagerRegistry.addEmeraldSellRecipe(villager, recipeList, random, PSItems.hopCones, 0.6f, 1, 1);
         VillagerRegistry.addEmeraldSellRecipe(villager, recipeList, random, PSItems.hopSeeds, 0.4f, 1, 1);
         VillagerRegistry.addEmeraldSellRecipe(villager, recipeList, random, PSItems.woodenMug, 0.5f, 1, 1);

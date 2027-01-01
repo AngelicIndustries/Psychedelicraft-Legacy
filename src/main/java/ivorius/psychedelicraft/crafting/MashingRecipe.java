@@ -2,6 +2,8 @@ package ivorius.psychedelicraft.crafting;
 
 import ivorius.psychedelicraft.blocks.TileEntityMashTub;
 import ivorius.psychedelicraft.items.PSItems;
+import ivorius.psychedelicraft.fluids.FluidHelper;
+import ivorius.psychedelicraft.mods.GrowthcraftGrapes;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -129,6 +131,19 @@ public final class MashingRecipe
     /** Leave unmatched items in the supplied stacks. Failed matches never consume anything. */
     public boolean consume(List<ItemStack> inputs, boolean apply)
     {
+        return match(inputs, apply, null);
+    }
+
+    /** Only the eight grapes actually used for this batch determine its variety. */
+    public FluidStack mash(List<ItemStack> inputs, int amount, boolean consume)
+    {
+        FluidStack result = new FluidStack(output, amount);
+        return match(inputs, consume, result) ? result : null;
+    }
+
+    private boolean match(List<ItemStack> inputs, boolean apply, FluidStack result)
+    {
+        int varieties = 0;
         int[] used = new int[inputs.size()];
         for (List<ItemStack> slot : slots)
         {
@@ -139,6 +154,14 @@ public final class MashingRecipe
             if (i == inputs.size())
                 return false;
             used[i]++;
+            if (result != null && output == alcRedGrapes)
+                varieties |= 1 << GrowthcraftGrapes.variety(inputs.get(i));
+        }
+
+        if (varieties > 1)
+        {
+            FluidHelper.ensureTag(result);
+            result.tag.setString("grapeVariety", varieties == 2 ? "white" : varieties == 4 ? "red" : "blend");
         }
 
         if (apply)

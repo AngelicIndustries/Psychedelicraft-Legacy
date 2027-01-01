@@ -117,7 +117,10 @@ public class FluidDrug extends FluidSimple implements FluidWithTypes, DrinkableF
             getDrugInfluences(fluidStack, drugInfluences);
 
             for (DrugInfluence influence : drugInfluences)
+            {
                 drugProperties.addToDrug(influence);
+                ivorius.psychedelicraft.mods.DrinkEffects.consumed(entity, influence);
+            }
         }
 
         if (foodLevel != null && entity instanceof EntityPlayer)
@@ -141,7 +144,10 @@ public class FluidDrug extends FluidSimple implements FluidWithTypes, DrinkableF
             getDrugInfluences(fluidStack, drugInfluences);
 
             for (DrugInfluence influence : drugInfluences)
+            {
                 drugProperties.addToDrug(influence);
+                ivorius.psychedelicraft.mods.DrinkEffects.consumed(entity, influence);
+            }
         }
     }
 

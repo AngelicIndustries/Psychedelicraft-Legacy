@@ -5,6 +5,7 @@
 
 package ivorius.psychedelicraft.crafting;
 
+import ivorius.psychedelicraft.items.Drinkware;
 import ivorius.psychedelicraft.items.ItemBottle;
 import ivorius.psychedelicraft.items.ItemCup;
 import ivorius.psychedelicraft.items.PSItems;
@@ -36,6 +37,8 @@ public class RecipeFillDrink implements IRecipe
             for (int j = 0; j < 3; ++j)
             {
                 ItemStack itemstack = inventoryCrafting.getStackInRowAndColumn(j, i);
+                if (Drinkware.glass(itemstack) && PSItems.bottle.fill(Drinkware.holder(itemstack), fluidStack, false) == fluidStack.amount)
+                    return itemstack;
 
                 if (itemstack != null && (itemstack.getItem() instanceof IFluidContainerItem && ((IFluidContainerItem) itemstack.getItem()).fill(itemstack, fluidStack, false) >= fluidStack.amount))
                     return itemstack;
@@ -109,7 +112,8 @@ public class RecipeFillDrink implements IRecipe
         for (int i = 0; i < inventory.getSizeInventory(); i++)
         {
             ItemStack stack = inventory.getStackInSlot(i);
-            if (stack == null || !isDrinkContainer(stack))
+            if (waterBottle(stack)) return stack;
+            if (stack == null || !isDrinkContainer(stack) || !Drinkware.accepts(stack.getItem(), recipeOutput))
                 continue;
             IFluidContainerItem container = (IFluidContainerItem) stack.getItem();
             FluidStack fluid = container.getFluid(stack);
@@ -119,10 +123,18 @@ public class RecipeFillDrink implements IRecipe
         return null;
     }
 
+    private static boolean waterBottle(ItemStack stack)
+    {
+        return Drinkware.shared() && stack != null && stack.getItem() == net.minecraft.init.Items.potionitem
+                && stack.getItemDamage() == 0 && !stack.hasTagCompound();
+    }
+
     public ItemStack getDisplayInput(ItemStack empty)
     {
         if (!mixInWater)
-            return empty;
+            return Drinkware.afterDrain(empty);
+        if (Drinkware.shared() && empty.getItem() == PSItems.bottle)
+            return new ItemStack(net.minecraft.init.Items.potionitem);
         if (!isDrinkContainer(empty))
             return null;
         ItemStack input = empty.copy();
@@ -144,6 +156,7 @@ public class RecipeFillDrink implements IRecipe
 
     public FluidStack getFluidOutput(ItemStack holder)
     {
+        if (mixInWater && waterBottle(holder)) return new FluidStack(recipeOutput, Drinkware.BOTTLE_VOLUME);
         if (mixInWater)
             return new FluidStack(recipeOutput, ((IFluidContainerItem) holder.getItem()).getCapacity(holder));
         return recipeOutput.copy();
@@ -211,7 +224,7 @@ public class RecipeFillDrink implements IRecipe
         ItemStack drinkHolder = findHolder(inventoryCrafting);
         if (drinkHolder == null)
             return null;
-        ItemStack result = drinkHolder.copy();
+        ItemStack result = waterBottle(drinkHolder) ? new ItemStack(PSItems.bottle, 1, 15) : Drinkware.holder(drinkHolder.copy());
         result.stackSize = 1;
 
         IFluidContainerItem container = (IFluidContainerItem) result.getItem();

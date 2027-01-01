@@ -11,8 +11,13 @@ import ivorius.psychedelicraft.crafting.MashingRecipe;
 import ivorius.psychedelicraft.fluids.FluidFermentable;
 import ivorius.psychedelicraft.fluids.FluidSlurry;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import ivorius.psychedelicraft.items.Drinkware;
+import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraftforge.fluids.IFluidHandler;
 import net.minecraft.item.ItemStack;
+import net.minecraft.init.Items;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
@@ -124,9 +129,16 @@ public class TileEntityMashTub extends TileEntityMultiblockFluidHandler
         return insert(one);
     }
 
+    // Filled honey is also a registered Forge fluid container. In a water vat it is a mash ingredient.
+    public boolean bottledIngredient(ItemStack stack)
+    {
+        return MashingRecipe.hasBase(tank.getFluid()) && stack.getItem().getContainerItem() == Items.glass_bottle
+                && MashingRecipe.accepts(stack);
+    }
+
     private boolean insert(ItemStack stack)
     {
-        if (stack.getItem() instanceof IFluidContainerItem || FluidContainerRegistry.isContainer(stack))
+        if ((stack.getItem() instanceof IFluidContainerItem || FluidContainerRegistry.isContainer(stack)) && !bottledIngredient(stack))
             return false;
 
         if (!storeIngredient(stack))
@@ -187,9 +199,31 @@ public class TileEntityMashTub extends TileEntityMultiblockFluidHandler
         }
     }
 
+    /** Read the placed footprint so existing vats survive a change in pack settings. */
+    public static void emptyDairyVat(TileEntity vat)
+    {
+        if (vat.getWorldObj().getTileEntity(vat.xCoord, vat.yCoord, vat.zCoord) != vat) return;
+        if (vat.getWorldObj().setBlock(vat.xCoord, vat.yCoord, vat.zCoord, PSBlocks.mashTub, 0, 3))
+        {
+            TileEntity next = vat.getWorldObj().getTileEntity(vat.xCoord, vat.yCoord, vat.zCoord);
+            if (next instanceof TileEntityMashTub)
+            {
+                TileEntityMashTub tub = (TileEntityMashTub) next;
+                tub.becomeParent(Collections.singletonList(new int[] { vat.xCoord, vat.yCoord, vat.zCoord }));
+                tub.changed();
+            }
+        }
+    }
+
+    public boolean singleBlock()
+    {
+        return centerCoordsSize[0] == 0.5 && centerCoordsSize[2] == 0.5;
+    }
+
     private void collectDrops()
     {
-        for (EntityItem drop : worldObj.getEntitiesWithinAABB(EntityItem.class, getBoxAroundCenter(0.75, 0.45, 0.75)))
+        double reach = singleBlock() ? 0.375 : 0.75;
+        for (EntityItem drop : worldObj.getEntitiesWithinAABB(EntityItem.class, getBoxAroundCenter(reach, 0.45, reach)))
         {
             if (drop.isDead || drop.delayBeforeCanPickup > 0)
                 continue;
@@ -202,6 +236,14 @@ public class TileEntityMashTub extends TileEntityMultiblockFluidHandler
                     break;
             }
         }
+    }
+
+    private int countBottles()
+    {
+        int count = 0;
+        for (ItemStack stack : ingredients)
+            if (stack.getItem().getContainerItem() == Items.glass_bottle) count += stack.stackSize;
+        return count;
     }
 
     private void returnIngredients()
@@ -229,8 +271,9 @@ public class TileEntityMashTub extends TileEntityMultiblockFluidHandler
             if (mashTime % 5 == 0)
             {
                 double[] center = getActiveCenterCoords();
-                worldObj.spawnParticle("splash", center[0] + worldObj.rand.nextDouble() - 0.5,
-                        center[1] + 0.5, center[2] + worldObj.rand.nextDouble() - 0.5, 0, 0.1, 0);
+                double spread = singleBlock() ? 0.75 : 1;
+                worldObj.spawnParticle("splash", center[0] + (worldObj.rand.nextDouble() - 0.5) * spread,
+                        center[1] + 0.5, center[2] + (worldObj.rand.nextDouble() - 0.5) * spread, 0, 0.1, 0);
             }
             return;
         }
@@ -243,9 +286,13 @@ public class TileEntityMashTub extends TileEntityMultiblockFluidHandler
 
         // Recheck the saved ingredients in case an optional mod was removed.
         MashingRecipe recipe = MashingRecipe.hasBase(tank.getFluid()) ? MashingRecipe.find(ingredients) : null;
-        if (recipe != null && recipe.consume(ingredients, true))
+        int bottles = countBottles();
+        FluidStack batch = recipe == null ? null : recipe.mash(ingredients, tank.getFluidAmount(), true);
+        if (batch != null)
         {
-            tank.setFluid(new FluidStack(recipe.output, tank.getFluidAmount()));
+            int emptied = bottles - countBottles();
+            if (emptied > 0) ingredients.add(new ItemStack(Items.glass_bottle, emptied));
+            tank.setFluid(batch);
             timeFermented = 0;
         }
 
@@ -308,6 +355,34 @@ public class TileEntityMashTub extends TileEntityMultiblockFluidHandler
     {
         if (solidContents != null || isMashing() || resource == null || resource.amount <= 0)
             return 0;
+
+        if (isInvalid()) return 0;
+        Block dairy = Drinkware.dairy();
+        if (dairy != null && resource.getFluid() != FluidRegistry.WATER && isParent() && singleBlock()
+                && worldObj != null && tank.getFluidAmount() == 0 && !hasSolids())
+        {
+            // Ask the installed dairy recipes which fluids can start an empty batch.
+            TileEntity probe = dairy.createTileEntity(worldObj, 0);
+            if (probe instanceof IFluidHandler)
+            {
+                probe.setWorldObj(worldObj);
+                int accepted = ((IFluidHandler) probe).fill(from, resource, false);
+                if (accepted > 0)
+                {
+                    if (!doFill || worldObj.isRemote) return accepted;
+                    if (worldObj.getTileEntity(xCoord, yCoord, zCoord) != this) return 0;
+                    multiblockInvalid = true;
+                    if (!worldObj.setBlock(xCoord, yCoord, zCoord, dairy, 8, 3))
+                    {
+                        multiblockInvalid = false;
+                        return 0;
+                    }
+                    TileEntity target = worldObj.getTileEntity(xCoord, yCoord, zCoord);
+                    if (!(target instanceof IFluidHandler)) return 0;
+                    return ((IFluidHandler) target).fill(from, resource, true);
+                }
+            }
+        }
 
         int fill = super.fill(from, resource, doFill);
         if (isParent() && doFill && fill > 0)

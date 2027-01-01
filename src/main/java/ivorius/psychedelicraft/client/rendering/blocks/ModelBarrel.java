@@ -152,10 +152,15 @@ public class ModelBarrel extends ModelBase
         if (upright)
             return;
 
-        tap3.rotateAngleY = tapRotation;
         rack1.render(f5);
         rack2.render(f5);
         rack3.render(f5);
+        renderTap(tapRotation, f5);
+    }
+
+    void renderTap(float tapRotation, float f5)
+    {
+        tap3.rotateAngleY = tapRotation;
         tap1.render(f5);
         tap2.render(f5);
         tap3.render(f5);

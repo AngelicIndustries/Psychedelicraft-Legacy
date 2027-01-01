@@ -1,5 +1,6 @@
 dependencies {
     api(rfg.deobf("curse.maven:ivtoolkit-224535:2294442"))
+    compileOnly(rfg.deobf("curse.maven:better-sleeping-227114:2266519"))
     testImplementation("junit:junit:4.13.2")
     testRuntimeOnly("org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209") { transitive = false }
     // Shared development environment; none of these are published dependencies.

@@ -10,6 +10,7 @@ import cpw.mods.fml.common.event.FMLInterModComms;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import ivorius.psychedelicraft.mods.GrowthcraftGrapes;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.achievements.PSAchievementList;
 import ivorius.psychedelicraft.blocks.PSBlocks;
@@ -152,7 +153,8 @@ public class PSEventFMLHandler
         {
             event.player.triggerAchievement(PSAchievementList.hopCones);
         }
-        else if (event.pickedUp.getEntityItem().isItemEqual(new ItemStack(PSItems.wineGrapes)))
+        else if (event.pickedUp.getEntityItem().getItem() == GrowthcraftGrapes.fruit()
+                || event.pickedUp.getEntityItem().getItem() == PSItems.wineGrapes)
         {
             event.player.triggerAchievement(PSAchievementList.grapes);
         }

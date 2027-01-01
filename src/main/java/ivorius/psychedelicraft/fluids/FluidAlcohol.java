@@ -355,7 +355,16 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
     @Override
     public String getLocalizedName(FluidStack stack)
     {
-        return getDrinkType(stack).getLocalizedName(StatCollector.translateToLocal(getUnlocalizedName() + ".ingredient"));
+        String key = getUnlocalizedName() + ".ingredient";
+        String variety = grapeVariety(stack);
+        if (!variety.isEmpty() && StatCollector.canTranslate(key + "." + variety)) key += "." + variety;
+        return getDrinkType(stack).getLocalizedName(StatCollector.translateToLocal(key));
+    }
+
+    private String grapeVariety(FluidStack stack)
+    {
+        return this == PSFluids.alcRedGrapes && stack != null && stack.tag != null
+                ? stack.tag.getString("grapeVariety") : "";
     }
 
     @Override
@@ -423,6 +432,19 @@ public class FluidAlcohol extends FluidDrug implements FluidFermentable, FluidDi
         int slurryColor = super.getLiquidColor(stack);
         int matureColor = getMatureColor(stack);
         int clearColor = getDistilledColor(stack);
+        String variety = grapeVariety(stack);
+        if ("white".equals(variety))
+        {
+            slurryColor = 0xeef1dc88;
+            matureColor = 0xeecd9b43;
+            clearColor = 0x99ebcc81;
+        }
+        else if ("blend".equals(variety))
+        {
+            slurryColor = 0xeeb85763;
+            matureColor = 0xee8f3944;
+            clearColor = 0x99b85763;
+        }
 
         int distillation = getDistillation(stack);
         int maturation = getMaturation(stack);

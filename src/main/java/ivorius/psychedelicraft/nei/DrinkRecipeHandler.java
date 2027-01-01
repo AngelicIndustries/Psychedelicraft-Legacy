@@ -11,6 +11,7 @@ import ivorius.psychedelicraft.crafting.RecipeConvertFluidContainer;
 import ivorius.psychedelicraft.crafting.RecipeFillDrink;
 import ivorius.psychedelicraft.crafting.RecipeMashTub;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
+import ivorius.psychedelicraft.items.Drinkware;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -74,12 +75,19 @@ public class DrinkRecipeHandler extends ShapelessRecipeHandler
                 PSItems.itemMashTub, PSItems.itemFlask, PSItems.itemDistillery,
                 PSItems.bottle, PSItems.molotovCocktail, PSItems.syringe})
         {
+            if (Drinkware.shared() && (item == PSItems.stoneCup || item == PSItems.glassChalice || item == PSItems.shotGlass)) continue;
+            if (Drinkware.shared() && (item == PSItems.bottle || item == PSItems.molotovCocktail))
+            {
+                addContainer(containers, new ItemStack(item, 1, 15));
+                continue;
+            }
             int variants = item == PSItems.bottle || item == PSItems.molotovCocktail ? 16 : 1;
             for (int meta = 0; meta < variants; meta++)
                 addContainer(containers, new ItemStack(item, 1, meta));
         }
-        for (BarrelWood wood : BarrelWood.available())
-            addContainer(containers, new ItemStack(PSItems.itemBarrel, 1, wood.metadata));
+        if (!Drinkware.sharedBarrel())
+            for (BarrelWood wood : BarrelWood.available())
+                addContainer(containers, new ItemStack(PSItems.itemBarrel, 1, wood.metadata));
         return containers;
     }
 

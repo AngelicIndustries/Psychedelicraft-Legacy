@@ -32,6 +32,11 @@ public class ItemBottle extends ItemFluidContainer implements RenderPassesCustom
         setMaxDamage(0);
     }
 
+    private boolean vanillaGlass()
+    {
+        return Drinkware.shared() && this == PSItems.bottle;
+    }
+
     @Override
     public int getItemStackLimit(ItemStack stack)
     {
@@ -42,6 +47,12 @@ public class ItemBottle extends ItemFluidContainer implements RenderPassesCustom
     public void registerIcons(IIconRegister par1IconRegister)
     {
         super.registerIcons(par1IconRegister);
+        if (vanillaGlass())
+        {
+            liquidIcon = par1IconRegister.registerIcon("minecraft:potion_overlay");
+            overlayIcon = par1IconRegister.registerIcon("minecraft:potion_bottle_drinkable");
+            return;
+        }
         liquidIcon = par1IconRegister.registerIcon(getIconString() + "_liquid");
         overlayIcon = par1IconRegister.registerIcon(getIconString() + "_overlay");
     }
@@ -49,6 +60,7 @@ public class ItemBottle extends ItemFluidContainer implements RenderPassesCustom
     @Override
     public IIcon getIcon(ItemStack stack, int pass)
     {
+        if (vanillaGlass()) return pass == 0 && getFluid(stack) != null ? liquidIcon : overlayIcon;
         if (getFluid(stack) == null)
             pass++;
 
@@ -91,6 +103,7 @@ public class ItemBottle extends ItemFluidContainer implements RenderPassesCustom
     @Override
     public int getRenderPassesCustom(ItemStack stack)
     {
+        if (vanillaGlass()) return getFluid(stack) != null ? 2 : 1;
         return getFluid(stack) != null ? 3 : 2;
     }
 
@@ -100,6 +113,7 @@ public class ItemBottle extends ItemFluidContainer implements RenderPassesCustom
         if (getFluid(stack) == null)
             pass++;
 
+        if (vanillaGlass()) return pass == 0 ? FluidHelper.getTranslucentFluidColor(stack) | 0xff000000 : 0xffffffff;
         if (pass == 0)
             return FluidHelper.getTranslucentFluidColor(stack);
         else if (pass == 1)
@@ -112,14 +126,14 @@ public class ItemBottle extends ItemFluidContainer implements RenderPassesCustom
     public boolean showDurabilityBar(ItemStack stack)
     {
         FluidStack fluidStack = getFluid(stack);
-        return fluidStack != null && fluidStack.amount < capacity;
+        return fluidStack != null && fluidStack.amount < getCapacity(stack);
     }
 
     @Override
     public double getDurabilityForDisplay(ItemStack stack)
     {
         FluidStack fluidStack = getFluid(stack);
-        return fluidStack != null ? 1.0 - ((double) fluidStack.amount / (double) capacity) : 0.0;
+        return fluidStack != null ? 1.0 - ((double) fluidStack.amount / (double) getCapacity(stack)) : 0.0;
     }
 
     public float[] getBottleColor(ItemStack stack)

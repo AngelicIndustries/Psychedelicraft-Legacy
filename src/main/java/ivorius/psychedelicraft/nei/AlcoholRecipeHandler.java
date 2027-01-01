@@ -7,6 +7,7 @@ import codechicken.nei.recipe.IUsageHandler;
 import codechicken.nei.recipe.StackInfo;
 import ivorius.psychedelicraft.fluids.FluidAlcohol;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import ivorius.psychedelicraft.items.Drinkware;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -91,14 +92,14 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
             AlcoholRecipeHandler recipes = (AlcoholRecipeHandler) handler;
             ItemStack machine = (ItemStack) ingredients[0];
             if (FilledContainerShapedHandler.contents(machine) == null
-                    && (machine.getItem() == PSItems.itemBarrel || machine.getItem() == PSItems.itemDistillery))
+                    && (machine.getItem() == Drinkware.barrel() || machine.getItem() == PSItems.itemDistillery))
             {
-                DrinkRoutes.Action action = machine.getItem() == PSItems.itemBarrel
+                DrinkRoutes.Action action = machine.getItem() == Drinkware.barrel()
                         ? DrinkRoutes.Action.MATURE : DrinkRoutes.Action.DISTILL;
                 recipes.arecipes.removeIf(recipe ->
                         ((RouteRecipe) recipe).current().stages.stream().noneMatch(stage -> stage.action == action));
             }
-            if (machine.getItem() == PSItems.itemBarrel)
+            if (machine.getItem() == Drinkware.barrel())
                 for (CachedRecipe recipe : recipes.arecipes)
                     ((RouteRecipe) recipe).showBarrel(machine.getItemDamage());
         }
@@ -198,7 +199,7 @@ public class AlcoholRecipeHandler extends PsycheRecipeHandler
             case DISTILL:
                 return new ItemStack(PSItems.itemDistillery);
             case MATURE:
-                return new ItemStack(PSItems.itemBarrel);
+                return new ItemStack(Drinkware.barrel());
             default:
                 return new ItemStack(PSItems.itemMashTub);
         }

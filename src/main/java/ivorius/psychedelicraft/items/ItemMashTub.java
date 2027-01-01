@@ -43,7 +43,7 @@ public class ItemMashTub extends ItemBlockFluidContainer
     @Override
     public boolean onItemUse(ItemStack itemStack, EntityPlayer entityPlayer, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ)
     {
-        int width = 2;
+        int width = Drinkware.sharedBarrel() ? 1 : 2;
         int height = 1;
 
         int rotation = 0;

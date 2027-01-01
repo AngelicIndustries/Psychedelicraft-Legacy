@@ -47,6 +47,8 @@ public class PSConfig
     public static boolean villageChests;
 
     public static boolean farmerDrugDeals;
+    public static boolean betterSleeping;
+    public static boolean growthcraftGrapes;
 
     public static int dryingTableTickDuration;
     public static int ironDryingTableTickDuration;
@@ -108,6 +110,10 @@ public class PSConfig
             dungeonChests = config.get(CATEGORY_BALANCING, "dungeonChests", true).getBoolean();
             villageChests = config.get(CATEGORY_BALANCING, "villageChests", true).getBoolean();
 
+            growthcraftGrapes = config.get(CATEGORY_BALANCING, "growthcraftGrapes", false,
+                    "Use Growthcraft grapes for harvests, loot, trades and mashing when installed. Requires a restart.").getBoolean();
+            betterSleeping = config.get(CATEGORY_BALANCING, "betterSleeping", true,
+                    "Let stimulants affect fatigue when Better Sleeping is installed. Shared drinkware also enables alcohol drowsiness.").getBoolean();
             farmerDrugDeals = config.get(CATEGORY_BALANCING, "farmerDrugDeals", true).getBoolean();
 
             dryingTableTickDuration = config.get(CATEGORY_BALANCING, "dryingTableTickDuration", MINUTE * 16, "Time until plants in the drying table finish the drying process.").getInt();

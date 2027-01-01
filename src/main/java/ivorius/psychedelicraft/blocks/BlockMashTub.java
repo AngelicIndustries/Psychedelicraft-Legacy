@@ -10,6 +10,7 @@ import ivorius.ivtoolkit.blocks.IvTileEntityMultiBlock;
 import ivorius.psychedelicraft.PSMultiBlockHelper;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.gui.PSGuiHandler;
+import ivorius.psychedelicraft.items.Drinkware;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -26,6 +27,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidContainerRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
+import net.minecraftforge.fluids.IFluidHandler;
 
 import java.util.List;
 
@@ -117,14 +119,15 @@ public class BlockMashTub extends IvBlockMultiblock
             for (ItemStack stack : vat.takeSolids())
                 giveOrDrop(player, vat, stack);
         }
-        else if (held.getItem() instanceof IFluidContainerItem || FluidContainerRegistry.isContainer(held))
+        else if (!vat.bottledIngredient(held)
+                && (Drinkware.glass(held) || held.getItem() instanceof IFluidContainerItem || FluidContainerRegistry.isContainer(held)))
         {
-            ItemStack single = held.copy();
+            ItemStack single = Drinkware.holder(held.copy());
             single.stackSize = 1;
             IFluidContainerItem container = single.getItem() instanceof IFluidContainerItem ? (IFluidContainerItem) single.getItem() : null;
             FluidStack contents = container == null ? FluidContainerRegistry.getFluidForFilledItem(single) : container.getFluid(single);
             boolean pouring = contents != null && contents.amount > 0;
-            ItemStack result = pouring ? fillVat(vat, single, container, contents) : fillContainer(vat, single, container);
+            ItemStack result = pouring ? pourInto(vat, single, container, contents) : fillContainer(vat, single, container, TileEntityMashTub.MASH_TUB_CAPACITY);
             if (result == null)
                 return true;
 
@@ -162,14 +165,15 @@ public class BlockMashTub extends IvBlockMultiblock
         double[] center = vat.getActiveCenterCoords();
         double dx = player.posX - center[0];
         double dz = player.posZ - center[2];
-        double x = Math.abs(dx) >= Math.abs(dz) ? Math.copySign(0.97, dx) : 0;
-        double z = Math.abs(dx) < Math.abs(dz) ? Math.copySign(0.97, dz) : 0;
+        double rim = vat.singleBlock() ? 0.65 : 0.97;
+        double x = Math.abs(dx) >= Math.abs(dz) ? Math.copySign(rim, dx) : 0;
+        double z = Math.abs(dx) < Math.abs(dz) ? Math.copySign(rim, dz) : 0;
         EntityItem drop = new EntityItem(player.worldObj, center[0] + x, center[1] + 0.7, center[2] + z, stack);
         drop.motionX = drop.motionZ = 0;
         player.worldObj.spawnEntityInWorld(drop);
     }
 
-    private static ItemStack fillVat(TileEntityMashTub vat, ItemStack single, IFluidContainerItem container, FluidStack contents)
+    static ItemStack pourInto(IFluidHandler vat, ItemStack single, IFluidContainerItem container, FluidStack contents)
     {
         int accepted = vat.fill(ForgeDirection.UP, contents, false);
         if (accepted <= 0)
@@ -193,12 +197,12 @@ public class BlockMashTub extends IvBlockMultiblock
                 return null;
             single = empty;
         }
-        return vat.fill(ForgeDirection.UP, contents, true) == contents.amount ? single : null;
+        return vat.fill(ForgeDirection.UP, contents, true) == contents.amount ? Drinkware.afterDrain(single) : null;
     }
 
-    private static ItemStack fillContainer(TileEntityMashTub vat, ItemStack single, IFluidContainerItem container)
+    static ItemStack fillContainer(IFluidHandler vat, ItemStack single, IFluidContainerItem container, int maximum)
     {
-        FluidStack available = vat.drain(ForgeDirection.UP, TileEntityMashTub.MASH_TUB_CAPACITY, false);
+        FluidStack available = vat.drain(ForgeDirection.UP, maximum, false);
         if (available == null || available.amount <= 0)
             return null;
 
@@ -208,6 +212,7 @@ public class BlockMashTub extends IvBlockMultiblock
         else
         {
             single = FluidContainerRegistry.fillFluidContainer(available, single);
+            if (single == null) return null;
             FluidStack filled = FluidContainerRegistry.getFluidForFilledItem(single);
             if (!available.isFluidEqual(filled))
                 return null;
@@ -226,7 +231,7 @@ public class BlockMashTub extends IvBlockMultiblock
         IvTileEntityMultiBlock tileEntity = getValidatedTotalParent(this, world, x, y, z);
         if (tileEntity instanceof TileEntityMashTub)
         {
-            float size = 15.0f / 16.0f;
+            float size = ((TileEntityMashTub) tileEntity).singleBlock() ? 7 / 16f : 15 / 16f;
             float borderSize = 1.0f / 16.0f;
             float height = 16.0f / 16.0f;
 

@@ -6,6 +6,7 @@ import codechicken.nei.recipe.StackInfo;
 import codechicken.nei.recipe.IUsageHandler;
 import ivorius.psychedelicraft.fluids.PSFluids;
 import ivorius.psychedelicraft.gui.GuiFluid;
+import ivorius.psychedelicraft.items.Drinkware;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -75,6 +76,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
 
     private static Item[] containers()
     {
+        if (Drinkware.shared()) return new Item[]{PSItems.bottle, PSItems.woodenMug};
         return new Item[]{PSItems.bottle, PSItems.woodenMug, PSItems.stoneCup, PSItems.glassChalice, PSItems.shotGlass};
     }
 
@@ -111,6 +113,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     private static ItemStack filled(ItemStack empty, FluidStack fluid)
     {
         ItemStack stack = empty(empty);
+        if (Drinkware.shared() && stack.getItem() == PSItems.bottle) stack.setItemDamage(15);
         IFluidContainerItem container = (IFluidContainerItem) stack.getItem();
         return container.fill(stack, new FluidStack(fluid, container.getCapacity(stack)), true) > 0 ? stack : null;
     }
@@ -133,7 +136,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         {
             ItemStack result = filled(empty, fluid);
             if (result == null) continue;
-            usable.add(empty);
+            usable.add(Drinkware.afterDrain(empty));
             results.add(result);
         }
         if (!usable.isEmpty()) arecipes.add(new BottlingRecipe(machine, false, source, usable, results));
@@ -198,6 +201,8 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         if ("item".equals(inputId) && ingredients.length > 0 && ingredients[0] instanceof ItemStack)
         {
             ItemStack stack = (ItemStack) ingredients[0];
+            if (Drinkware.sharedBarrel() && stack.getItem() == Drinkware.barrel())
+                stack = new ItemStack(PSItems.itemBarrel);
             Machine machine = Machine.of(stack.getItem());
             if (machine != null && contents(stack) == null)
             {
@@ -213,6 +218,11 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     @Override
     public void loadUsageRecipes(ItemStack ingredient)
     {
+        if (Drinkware.glass(ingredient))
+        {
+            addFills(new FluidStack(PSFluids.alcRedGrapes, 1), Collections.singletonList(new ItemStack(PSItems.bottle, 1, 15)));
+            return;
+        }
         if (StackInfo.isFluidDisplayItem(ingredient)) return;
         if (!(ingredient.getItem() instanceof IFluidContainerItem)) return;
         FluidStack fluid = contents(ingredient);
@@ -239,7 +249,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         // The top of the machine's screen, above the player's inventory: its icon, slot and tank.
         GuiDraw.changeTexture(bottling.machine.screen);
         GuiDraw.drawTexturedModalRect(0, 0, 5, 5, 166, 76);
-        ItemStack tank = bottling.drain ? bottling.getResult().item : bottling.icon.item;
+        ItemStack tank = bottling.drain ? bottling.getResult().item : bottling.tank;
         FluidStack fluid = contents(tank);
         int capacity = ((IFluidContainerItem) tank.getItem()).getCapacity(tank);
         GuiFluid.drawFluid(fluid, Math.max(1.0f / 57, (float) fluid.amount / capacity), 55, 66, 108, 57, 4.0f, 2.1111f, 0.0f);
@@ -273,6 +283,7 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
     {
         private final Machine machine;
         private final boolean drain;
+        private final ItemStack tank;
         private final PositionedStack icon;
         private final PositionedStack slot;
         private final PositionedStack result;
@@ -286,6 +297,8 @@ public class BottlingRecipeHandler extends PsycheRecipeHandler
         {
             this.machine = machine;
             this.drain = drain;
+            this.tank = icon;
+            if (Drinkware.sharedBarrel() && machine == Machine.BARREL) icon = new ItemStack(Drinkware.barrel());
             this.icon = new PositionedStack(icon, 20, 9, false);
             this.slot = new PositionedStack(slot, 20, 35, false);
             this.result = new PositionedStack(results, 20, 82, false);

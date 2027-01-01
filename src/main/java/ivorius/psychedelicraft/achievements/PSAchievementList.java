@@ -1,8 +1,10 @@
 package ivorius.psychedelicraft.achievements;
 
+import ivorius.psychedelicraft.mods.GrowthcraftGrapes;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.fluids.PSFluids;
+import ivorius.psychedelicraft.items.Drinkware;
 import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -67,25 +69,25 @@ public class PSAchievementList
         achievements.add(hopCones);
         beerWash = new Achievement("achievement.beerWash", "beerWash", -4, 0, new ItemStack(Items.wheat), hopCones).registerStat();
         achievements.add(beerWash);
-        drankBeer = new Achievement("achievement.drankBeer", "drankBeer", -6, 0, PSFluids.filledStack(PSItems.woodenMug, PSFluids.alcWheatHop.fermentedFluidStack(1, 0, 0)), beerWash).registerStat();
+        drankBeer = new Achievement("achievement.drankBeer", "drankBeer", -6, 0, Drinkware.sample(PSFluids.alcWheatHop.fermentedFluidStack(1, 0, 0)), beerWash).registerStat();
         achievements.add(drankBeer);
-        drankMatureBeer = new Achievement("achievement.drankMatureBeer", "drankMatureBeer", -8, 0, PSFluids.filledStack(PSItems.woodenMug, PSFluids.alcWheatHop.fermentedFluidStack(1, 0, 7)), drankBeer).registerStat();
+        drankMatureBeer = new Achievement("achievement.drankMatureBeer", "drankMatureBeer", -8, 0, Drinkware.sample(PSFluids.alcWheatHop.fermentedFluidStack(1, 0, 7)), drankBeer).registerStat();
         achievements.add(drankMatureBeer);
 
-        grapes = new Achievement("achievement.grapes", "grapes", 1, 2, new ItemStack(PSItems.wineGrapes), madeMashTub).registerStat();
+        grapes = new Achievement("achievement.grapes", "grapes", 1, 2, new ItemStack(GrowthcraftGrapes.fruit()), madeMashTub).registerStat();
         achievements.add(grapes);
-        grapeWash = new Achievement("achievement.grapeWash", "grapeWash", 1, 4, new ItemStack(PSItems.wineGrapes), grapes).registerStat();
+        grapeWash = new Achievement("achievement.grapeWash", "grapeWash", 1, 4, new ItemStack(GrowthcraftGrapes.fruit()), grapes).registerStat();
         achievements.add(grapeWash);
-        drankWine = new Achievement("achievement.drankWine", "drankWine", 2, 5, PSFluids.filledStack(PSItems.woodenMug, PSFluids.alcRedGrapes.fermentedFluidStack(1, 0, 7)), grapeWash).registerStat();
+        drankWine = new Achievement("achievement.drankWine", "drankWine", 2, 5, Drinkware.sample(PSFluids.alcRedGrapes.fermentedFluidStack(1, 0, 7)), grapeWash).registerStat();
         achievements.add(drankWine);
-        drankWineBrandy = new Achievement("achievement.drankWineBrandy", "drankWineBrandy", 0, 5, PSFluids.filledStack(PSItems.woodenMug, PSFluids.alcRedGrapes.fermentedFluidStack(1, 1, 7)), grapeWash).registerStat();
+        drankWineBrandy = new Achievement("achievement.drankWineBrandy", "drankWineBrandy", 0, 5, Drinkware.sample(PSFluids.alcRedGrapes.fermentedFluidStack(1, 1, 7)), grapeWash).registerStat();
         achievements.add(drankWineBrandy);
 
         sugarcaneWash = new Achievement("achievement.sugarcaneWash", "sugarcaneWash", 1, -2, new ItemStack(Items.reeds), madeMashTub).registerStat();
         achievements.add(sugarcaneWash);
-        drankBasi = new Achievement("achievement.drankBasi", "drankBasi", 2, -3, PSFluids.filledStack(PSItems.woodenMug, PSFluids.alcSugarCane.fermentedFluidStack(1, 0, 7)), sugarcaneWash).registerStat();
+        drankBasi = new Achievement("achievement.drankBasi", "drankBasi", 2, -3, Drinkware.sample(PSFluids.alcSugarCane.fermentedFluidStack(1, 0, 7)), sugarcaneWash).registerStat();
         achievements.add(drankBasi);
-        drankRum = new Achievement("achievement.drankRum", "drankRum", 0, -3, PSFluids.filledStack(PSItems.woodenMug, PSFluids.alcSugarCane.fermentedFluidStack(1, 1, 7)), sugarcaneWash).registerStat();
+        drankRum = new Achievement("achievement.drankRum", "drankRum", 0, -3, Drinkware.sample(PSFluids.alcSugarCane.fermentedFluidStack(1, 1, 7)), sugarcaneWash).registerStat();
         achievements.add(drankRum);
 
 

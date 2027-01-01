@@ -29,6 +29,25 @@ public class ItemBottleDrinkable extends ItemBottle implements ItemPouring
     }
 
     @Override
+    public int getCapacity(ItemStack stack)
+    {
+        if (!Drinkware.shared()) return super.getCapacity(stack);
+        FluidStack existing = getFluid(stack);
+        return existing == null ? Drinkware.BOTTLE_VOLUME : Math.max(existing.amount, Drinkware.BOTTLE_VOLUME);
+    }
+
+    @Override
+    public int fill(ItemStack stack, FluidStack resource, boolean commit)
+    {
+        if (!Drinkware.shared()) return super.fill(stack, resource, commit);
+        if (resource == null || !Drinkware.accepts(this, resource)) return 0;
+        FluidStack present = getFluid(stack);
+        int room = Drinkware.BOTTLE_VOLUME - (present == null ? 0 : present.amount);
+        if (room <= 0) return 0;
+        return super.fill(stack, new FluidStack(resource, Math.min(resource.amount, room)), commit);
+    }
+
+    @Override
     public EnumAction getItemUseAction(ItemStack par1ItemStack)
     {
         return EnumAction.drink;
@@ -38,15 +57,20 @@ public class ItemBottleDrinkable extends ItemBottle implements ItemPouring
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player)
     {
         if (!world.isRemote)
-            FluidHelper.drink(player.capabilities.isCreativeMode ? stack.copy() : stack, player, ItemCup.FLUID_PER_DRINKING, true);
+            FluidHelper.drink(player.capabilities.isCreativeMode ? stack.copy() : stack, player, serving(), true);
 
-        return super.onEaten(stack, world, player);
+        return Drinkware.afterDrain(super.onEaten(stack, world, player));
+    }
+
+    private static int serving()
+    {
+        return Drinkware.shared() ? Drinkware.BOTTLE_VOLUME : ItemCup.FLUID_PER_DRINKING;
     }
 
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player)
     {
-        if (FluidHelper.drink(stack, player, ItemCup.FLUID_PER_DRINKING, false) != null)
+        if (FluidHelper.drink(stack, player, serving(), false) != null)
             player.setItemInUse(stack, getMaxItemUseDuration(stack));
 
         return stack;
@@ -68,15 +92,14 @@ public class ItemBottleDrinkable extends ItemBottle implements ItemPouring
     @Override
     public void getSubItems(Item item, CreativeTabs tab, List list)
     {
-        for (int dmg = 0; dmg < 16; dmg++)
+        for (int dmg = Drinkware.shared() ? 15 : 0; dmg < 16; dmg++)
         {
-            list.add(new ItemStack(item, 1, dmg));
+            if (!Drinkware.shared()) list.add(new ItemStack(item, 1, dmg));
 
-            for (FluidStack fluidStack : FluidHelper.allFluids(DrinkableFluid.SUBTYPE, capacity))
+            for (FluidStack fluidStack : FluidHelper.allFluids(DrinkableFluid.SUBTYPE, getCapacity(new ItemStack(item))))
             {
                 ItemStack stack = new ItemStack(item, 1, dmg);
-                fill(stack, fluidStack, true);
-                list.add(stack);
+                if (fill(stack, fluidStack, true) > 0) list.add(stack);
             }
         }
     }

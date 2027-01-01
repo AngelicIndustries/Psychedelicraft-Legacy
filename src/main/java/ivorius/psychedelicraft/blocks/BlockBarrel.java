@@ -10,6 +10,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.fluids.FluidHelper;
 import ivorius.psychedelicraft.gui.PSGuiHandler;
+import ivorius.psychedelicraft.items.Drinkware;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -20,6 +21,9 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraftforge.fluids.FluidContainerRegistry;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Direction;
 import net.minecraft.util.IIcon;
@@ -79,6 +83,11 @@ public class BlockBarrel extends Block
     @Override
     public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z)
     {
+        if (Drinkware.sharedBarrel())
+        {
+            setBlockBounds(0, 0, 0, 1, 1, 1);
+            return;
+        }
         int meta = world.getBlockMetadata(x, y, z);
         if ((meta & UPRIGHT) != 0)
             setBlockBounds(2/16f, 0, 2/16f, 14/16f, 1, 14/16f);
@@ -106,6 +115,11 @@ public class BlockBarrel extends Block
     @Override
     public void addCollisionBoxesToList(World world, int x, int y, int z, AxisAlignedBB mask, List<AxisAlignedBB> boxes, Entity entity)
     {
+        if (Drinkware.sharedBarrel())
+        {
+            super.addCollisionBoxesToList(world, x, y, z, mask, boxes, entity);
+            return;
+        }
         // Two overlapping boxes leave the corners of the barrel clear.
         AxisAlignedBB bounds = getCollisionBoundingBoxFromPool(world, x, y, z);
         int meta = world.getBlockMetadata(x, y, z);
@@ -129,7 +143,7 @@ public class BlockBarrel extends Block
     {
         int direction = horizontalRotation(entityLivingBase);
         Vec3 look = entityLivingBase.getLookVec();
-        if (Math.abs(look.yCoord) > Math.max(Math.abs(look.xCoord), Math.abs(look.zCoord)))
+        if (!(stack.hasTagCompound() && stack.getTagCompound().hasKey("Tap")) && Math.abs(look.yCoord) > Math.max(Math.abs(look.xCoord), Math.abs(look.zCoord)))
             direction |= UPRIGHT;
         world.setBlockMetadataWithNotify(x, y, z, direction, 3);
 
@@ -142,6 +156,7 @@ public class BlockBarrel extends Block
             if (fluidStack != null)
                 tileEntityBarrel.fill(ForgeDirection.UP, fluidStack, true);
 
+            if (stack.hasTagCompound()) tileEntityBarrel.readFitting(stack.getTagCompound());
             tileEntityBarrel.barrelWoodType = stack.getItemDamage();
             tileEntityBarrel.markDirty();
             world.markBlockForUpdate(x, y, z);
@@ -157,12 +172,19 @@ public class BlockBarrel extends Block
             if (tileEntity instanceof TileEntityBarrel)
             {
                 TileEntityBarrel tileEntityBarrel = (TileEntityBarrel) tileEntity;
-                FluidStack fluidStack = tileEntityBarrel.drain(ForgeDirection.DOWN, TileEntityBarrel.BARREL_CAPACITY, true);
+                FluidStack fluidStack = tileEntityBarrel.containedFluid();
                 ItemStack stack = new ItemStack(this, 1, tileEntityBarrel.barrelWoodType);
 
                 if (fluidStack != null && fluidStack.amount > 0)
                     ((IFluidContainerItem) stack.getItem()).fill(stack, fluidStack, true);
 
+                if (tileEntityBarrel.dryBarrel != null)
+                {
+                    if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
+                    tileEntityBarrel.saveFitting(stack.getTagCompound());
+                }
+                else if (fluidStack == null && Drinkware.sharedBarrel())
+                    stack = new ItemStack(Drinkware.barrel());
                 dropBlockAsItem(world, x, y, z, stack);
             }
         }
@@ -188,6 +210,20 @@ public class BlockBarrel extends Block
 
         TileEntityBarrel barrel = (TileEntityBarrel) tile;
         ItemStack held = player.getHeldItem();
+        if (barrel.dryBarrel != null && Drinkware.tap() != null)
+        {
+            if (held != null && !player.canPlayerEdit(x, y, z, side, held)) return true;
+            if (held == null && player.isSneaking())
+            {
+                if (barrel.containedFluid() == null && !barrel.sealed() && player.canPlayerEdit(x, y, z, side, new ItemStack(Drinkware.tap())))
+                    removeTap(barrel, player);
+                else player.addChatMessage(new ChatComponentTranslation("psychedelicraft.tap.drain"));
+                return true;
+            }
+            if (held != null && !barrel.sealed() && useFitting(barrel, player, held)) return true;
+            player.openGui(Psychedelicraft.instance, PSGuiHandler.barrelContainerID, world, x, y, z);
+            return true;
+        }
         if (held != null && held.getItem() == Items.stick)
         {
             int meta = barrel.isUpright() ? horizontalRotation(player) : (barrel.getBlockRotation() | UPRIGHT);
@@ -195,11 +231,80 @@ public class BlockBarrel extends Block
             world.setBlockMetadataWithNotify(x, y, z, meta, 3);
             world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, "random.chestclosed", 0.5f, 1.0f);
         }
-        else if (!barrel.isUpright() && held != null && held.getItem() instanceof IFluidContainerItem)
+        else if (!barrel.isUpright() && held != null && (held.getItem() instanceof IFluidContainerItem || Drinkware.glass(held)))
             tap(barrel, player, held);
         else
             player.openGui(Psychedelicraft.instance, PSGuiHandler.barrelContainerID, world, x, y, z);
 
+        return true;
+    }
+
+    private static void removeTap(TileEntityBarrel barrel, EntityPlayer player)
+    {
+        ItemStack original = barrel.dryBarrel;
+        World world = barrel.getWorldObj();
+        int x = barrel.xCoord, y = barrel.yCoord, z = barrel.zCoord;
+        Block dry = Block.getBlockFromItem(original.getItem());
+        if (dry == Blocks.air || !world.setBlock(x, y, z, dry, original.getItemDamage(), 3)) return;
+        dry.onBlockPlacedBy(world, x, y, z, player, original);
+        world.setBlockMetadataWithNotify(x, y, z, original.getItemDamage(), 3);
+        if (!player.capabilities.isCreativeMode)
+            player.inventory.setInventorySlotContents(player.inventory.currentItem, new ItemStack(Drinkware.tap()));
+        player.openContainer.detectAndSendChanges();
+        world.playSoundEffect(x + .5, y + .5, z + .5, "step.wood", 1, 1.2F);
+    }
+
+    private static boolean useFitting(TileEntityBarrel barrel, EntityPlayer player, ItemStack held)
+    {
+        NBTTagCompound recipe = Drinkware.recipe(barrel.containedFluid(), held);
+        if (recipe != null)
+        {
+            int cost = recipe.getInteger("Cost");
+            if (held.stackSize < cost && !player.capabilities.isCreativeMode)
+            {
+                player.addChatMessage(new ChatComponentTranslation("psychedelicraft.tap.cost", cost, held.getDisplayName()));
+                return true;
+            }
+            FluidStack result = FluidStack.loadFluidStackFromNBT(recipe.getCompoundTag("Result"));
+            if (result == null || result.amount != barrel.containedFluid().amount || cost <= 0) return true;
+            barrel.pitch(result, recipe.getInteger("Ticks"));
+            if (!player.capabilities.isCreativeMode)
+                player.inventory.decrStackSize(player.inventory.currentItem, cost);
+            player.openContainer.detectAndSendChanges();
+            return true;
+        }
+
+        ItemStack single = held.copy();
+        single.stackSize = 1;
+        IFluidContainerItem vessel = single.getItem() instanceof IFluidContainerItem ? (IFluidContainerItem) single.getItem() : null;
+        if (vessel == null && !FluidContainerRegistry.isContainer(single) && !Drinkware.glass(single)) return false;
+        FluidStack contents = vessel == null ? FluidContainerRegistry.getFluidForFilledItem(single) : vessel.getFluid(single);
+        ItemStack result;
+        if (contents != null)
+        {
+            result = BlockMashTub.pourInto(barrel, single, vessel, contents);
+            if (player.capabilities.isCreativeMode) return true;
+        }
+        else
+        {
+            result = BlockMashTub.fillContainer(barrel, single, vessel, MAX_TAP_AMOUNT);
+            if (result == null && Drinkware.glass(single))
+            {
+                // Use a native bottle for tagged drinks and partial servings.
+                tap(barrel, player, held);
+                return true;
+            }
+            if (result != null) barrel.openTap();
+        }
+        if (result == null) return true;
+        if (held.stackSize == 1)
+            player.inventory.setInventorySlotContents(player.inventory.currentItem, result);
+        else
+        {
+            held.stackSize--;
+            if (!player.inventory.addItemStackToInventory(result)) player.dropPlayerItemWithRandomChoice(result, false);
+        }
+        player.openContainer.detectAndSendChanges();
         return true;
     }
 
@@ -209,9 +314,9 @@ public class BlockBarrel extends Block
         if (available == null || available.amount <= 0)
             return;
 
-        ItemStack filled = held.copy();
+        ItemStack filled = Drinkware.holder(held.copy());
         filled.stackSize = 1;
-        int amount = ((IFluidContainerItem) held.getItem()).fill(filled, available, true);
+        int amount = ((IFluidContainerItem) filled.getItem()).fill(filled, available, true);
         if (amount <= 0 || amount > available.amount)
             return;
 

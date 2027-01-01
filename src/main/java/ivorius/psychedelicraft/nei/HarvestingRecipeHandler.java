@@ -6,6 +6,7 @@ import ivorius.psychedelicraft.blocks.BlockAgave;
 import ivorius.psychedelicraft.blocks.PSBlocks;
 import ivorius.psychedelicraft.blocks.HerbPlants;
 import ivorius.psychedelicraft.items.PSItems;
+import ivorius.psychedelicraft.mods.GrowthcraftGrapes;
 import ivorius.psychedelicraft.mods.JuniperCompat;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -35,8 +36,9 @@ public class HarvestingRecipeHandler extends PsycheRecipeHandler
     protected List<Harvest> harvests()
     {
         List<Harvest> harvests = new ArrayList<>();
-        harvests.add(new Harvest(new ItemStack(PSBlocks.wineGrapeLattice), new ItemStack(Items.shears),
-                new ItemStack(PSItems.wineGrapes), "1-3", "nei.psychedelicraft.harvesting.grapes"));
+        if (GrowthcraftGrapes.fruit() == PSItems.wineGrapes)
+            harvests.add(new Harvest(new ItemStack(PSBlocks.wineGrapeLattice), new ItemStack(Items.shears),
+                    new ItemStack(PSItems.wineGrapes), "1-3", "nei.psychedelicraft.harvesting.grapes"));
         harvests.add(new Harvest(new ItemStack(PSBlocks.psycheLeaves, 1, 1), null,
                 new ItemStack(PSItems.juniperBerries), "1", "nei.psychedelicraft.harvesting.juniper"));
         harvests.add(new Harvest(new ItemStack(PSBlocks.agavePlant, 1, BlockAgave.MAX_AGE), new ItemStack(Items.shears),

@@ -34,6 +34,23 @@ public class ItemBarrel extends ItemBlockFluidContainer
         setMaxDamage(0);
     }
 
+    private static boolean sealed(ItemStack stack)
+    {
+        return stack.hasTagCompound() && stack.getTagCompound().getCompoundTag("Tap").hasKey("Result");
+    }
+
+    @Override
+    public int fill(ItemStack stack, FluidStack fluid, boolean commit)
+    {
+        return sealed(stack) ? 0 : super.fill(stack, fluid, commit);
+    }
+
+    @Override
+    public FluidStack drain(ItemStack stack, int amount, boolean commit)
+    {
+        return sealed(stack) ? null : super.drain(stack, amount, commit);
+    }
+
     @Override
     public int getItemStackLimit(ItemStack stack)
     {
@@ -102,6 +119,7 @@ public class ItemBarrel extends ItemBlockFluidContainer
     @Override
     public void getSubItems(Item item, CreativeTabs tab, List list)
     {
+        if (Drinkware.sharedBarrel()) return;
         for (BarrelWood wood : BarrelWood.available())
             getSubItems(item, tab, list, wood.metadata);
     }

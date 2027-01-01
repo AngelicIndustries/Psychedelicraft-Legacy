@@ -5,6 +5,7 @@
 
 package ivorius.psychedelicraft.gui;
 
+import ivorius.psychedelicraft.items.Drinkware;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
@@ -78,6 +79,8 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
     public int transferLiquid(boolean drainItem, int drainSpeed)
     {
         ItemStack ioStack = fluidIOInventory.getStackInSlot(0);
+        boolean glass = Drinkware.glass(ioStack);
+        if (glass && !drainItem && ioStack.stackSize == 1) ioStack = Drinkware.holder(ioStack);
         if (ioStack != null && ioStack.getItem() instanceof IFluidContainerItem)
         {
             IFluidContainerItem fluidContainerItem = (IFluidContainerItem) ioStack.getItem();
@@ -91,7 +94,10 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
                     return 0;
 
                 FluidStack drained = fluidContainerItem.drain(ioStack, maxFill, true);
-                return fluidHandler.fill(side, drained, true);
+                int amount = fluidHandler.fill(side, drained, true);
+                ItemStack empty = Drinkware.afterDrain(ioStack);
+                if (empty != ioStack) fluidIOInventory.setInventorySlotContents(0, empty);
+                return amount;
             }
             else
             {
@@ -103,7 +109,9 @@ public class ContainerFluidHandler extends Container implements UpdatableContain
                     return 0;
 
                 FluidStack drained = fluidHandler.drain(side, maxFill, true);
-                return fluidContainerItem.fill(ioStack, drained, true);
+                int amount = fluidContainerItem.fill(ioStack, drained, true);
+                if (glass && amount > 0) fluidIOInventory.setInventorySlotContents(0, ioStack);
+                return amount;
             }
         }
 

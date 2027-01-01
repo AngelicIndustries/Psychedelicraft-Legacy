@@ -11,6 +11,7 @@ import ivorius.psychedelicraft.Psychedelicraft;
 import ivorius.psychedelicraft.blocks.TileEntityMashTub;
 import ivorius.psychedelicraft.client.rendering.FluidBoxRenderer;
 import ivorius.psychedelicraft.client.rendering.ItemRendererModelCustom;
+import ivorius.psychedelicraft.items.Drinkware;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -52,14 +53,14 @@ public class TileEntityRendererMashTub extends TileEntitySpecialRenderer
     }
 
     /** The vat's liquid, filled to the given share, on a floor at {@code floorY}. */
-    public static void renderLiquid(FluidStack fluidStack, float fill, float floorY)
+    private static void renderLiquid(FluidStack fluidStack, float fill, float floorY, float radius, float depth)
     {
-        float fluidHeight = LIQUID_HEIGHT * IvMathHelper.clamp(0.0f, fill, 1.0f);
+        float fluidHeight = depth * IvMathHelper.clamp(0.0f, fill, 1.0f);
 
         FluidBoxRenderer fluidBoxRenderer = new FluidBoxRenderer(1.0f);
         fluidBoxRenderer.prepare(fluidStack);
 
-        fluidBoxRenderer.renderFluid(-MODEL_SIZE, floorY, -MODEL_SIZE, MODEL_SIZE * 2, fluidHeight, MODEL_SIZE * 2, ForgeDirection.UP);
+        fluidBoxRenderer.renderFluid(-radius, floorY, -radius, radius * 2, fluidHeight, radius * 2, ForgeDirection.UP);
 
         fluidBoxRenderer.cleanUp();
     }
@@ -70,7 +71,9 @@ public class TileEntityRendererMashTub extends TileEntitySpecialRenderer
         @Override
         public void render(ItemStack stack)
         {
-            modelWoodenVat.renderAll();
+            boolean small = Drinkware.sharedBarrel();
+            if (small) Cooperage.vat();
+            else modelWoodenVat.renderAll();
 
             if (stack.getItem() instanceof IFluidContainerItem)
             {
@@ -78,7 +81,8 @@ public class TileEntityRendererMashTub extends TileEntitySpecialRenderer
                 FluidStack fluidStack = container.getFluid(stack);
                 // The item draws the model without the placed vat's half-block drop, so its floor is one border up.
                 if (fluidStack != null && fluidStack.amount > 0)
-                    renderLiquid(fluidStack, (float) fluidStack.amount / (float) container.getCapacity(stack), MODEL_BORDER_WIDTH);
+                    renderLiquid(fluidStack, (float) fluidStack.amount / (float) container.getCapacity(stack), MODEL_BORDER_WIDTH,
+                            small ? Cooperage.RADIUS : MODEL_SIZE, small ? Cooperage.DEPTH : LIQUID_HEIGHT);
             }
         }
     }
@@ -96,7 +100,11 @@ public class TileEntityRendererMashTub extends TileEntitySpecialRenderer
             GL11.glTranslatef(0f, -.5f, 0f);
             GL11.glColor3f(1.0f, 1.0f, 1.0f);
             this.bindTexture(texture);
-            model.renderAll();
+            boolean small = tileEntity.singleBlock();
+            float radius = small ? Cooperage.RADIUS : MODEL_SIZE;
+            float depth = small ? Cooperage.DEPTH : LIQUID_HEIGHT;
+            if (small) Cooperage.vat();
+            else model.renderAll();
             GL11.glPopMatrix();
 
             FluidStack fluidStack = tileEntity.tank.getFluid();
@@ -104,16 +112,16 @@ public class TileEntityRendererMashTub extends TileEntitySpecialRenderer
             {
                 float fill = (float) fluidStack.amount / tileEntity.tank.getCapacity();
                 float floor = -.5f + MODEL_BORDER_WIDTH;
-                renderLiquid(fluidStack, fill, floor);
+                renderLiquid(fluidStack, fill, floor, radius, depth);
                 if (tileEntity.hasSolids())
-                    renderSolids(tileEntity, floor + LIQUID_HEIGHT * fill + 0.01f, partialTicks);
+                    renderSolids(tileEntity, floor + depth * fill + 0.01f, partialTicks);
             }
             else if (tileEntity.solidContents != null && tileEntity.solidContents.getItem() instanceof ItemBlock)
             {
                 FluidBoxRenderer fluidBoxRenderer = new FluidBoxRenderer(1.0f);
                 fluidBoxRenderer.prepare(tileEntity.solidContents);
 
-                fluidBoxRenderer.renderFluid(-MODEL_SIZE, -.5f + MODEL_BORDER_WIDTH, -MODEL_SIZE, MODEL_SIZE * 2, LIQUID_HEIGHT, MODEL_SIZE * 2, ForgeDirection.UP);
+                fluidBoxRenderer.renderFluid(-radius, -.5f + MODEL_BORDER_WIDTH, -radius, radius * 2, depth, radius * 2, ForgeDirection.UP);
 
                 fluidBoxRenderer.cleanUp();
             }
@@ -126,6 +134,7 @@ public class TileEntityRendererMashTub extends TileEntitySpecialRenderer
     {
         GL11.glPushMatrix();
         GL11.glTranslatef(0, surface, 0);
+        if (vat.singleBlock()) GL11.glScalef(.48f, 1, .48f);
         if (vat.isMashing())
             GL11.glRotatef((vat.getMashTime() + partialTicks) * 3, 0, 1, 0);
 

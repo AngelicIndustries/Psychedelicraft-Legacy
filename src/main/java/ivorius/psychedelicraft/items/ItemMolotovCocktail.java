@@ -124,7 +124,7 @@ public class ItemMolotovCocktail extends ItemBottle
     @Override
     public void getSubItems(Item item, CreativeTabs tab, List list)
     {
-        for (int dmg = 0; dmg < 16; dmg++)
+        for (int dmg = Drinkware.shared() ? 15 : 0; dmg < 16; dmg++)
         {
             list.add(new ItemStack(item, 1, dmg));
 

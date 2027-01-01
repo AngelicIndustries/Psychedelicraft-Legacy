@@ -157,6 +157,7 @@ public class Psychedelicraft
 
         PSRegistryHandler.load(event, this);
 
+        ivorius.psychedelicraft.mods.GrowthcraftGrapes.init();
         PSCrafting.initialize();
         SmokingItems.recipes();
         PSAchievementList.init();
@@ -175,6 +176,7 @@ public class Psychedelicraft
     public void postInit(FMLPostInitializationEvent event)
     {
         PSOutboundCommunicationHandler.init();
+        ivorius.psychedelicraft.mods.DrinkEffects.install();
     }
 
     @EventHandler

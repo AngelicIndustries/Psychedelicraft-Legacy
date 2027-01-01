@@ -11,6 +11,7 @@ import ivorius.psychedelicraft.config.PSConfig;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluence;
 import ivorius.psychedelicraft.entities.drugs.DrugInfluenceHarmonium;
 import ivorius.psychedelicraft.fluids.FluidHelper;
+import ivorius.psychedelicraft.items.Drinkware;
 import ivorius.psychedelicraft.items.ItemBong;
 import ivorius.psychedelicraft.items.ItemSmokingPipe;
 import ivorius.psychedelicraft.mods.YeGamolChattels;
@@ -53,9 +54,10 @@ public class PSCrafting
         addRecipe(new ItemStack(pipe), "  I", " S ", "WS ", 'I', DC_IRON_INGOT, 'S', DC_STICK_WOOD, 'W', DC_PLANK_WOOD);
         addRecipe(new ItemStack(bong, 1, 3), " P ", "G G", "GGG", 'P', DC_GLASS_PANE_CLEAR, 'G', DC_BLOCK_GLASS_CLEAR);
 
-        for (BarrelWood wood : BarrelWood.available())
+        if (!Drinkware.sharedBarrel())
         {
-            addRecipe(new ItemStack(itemBarrel, 1, wood.metadata), " I ", "# #", "S#S", '#', wood.planks(), 'I', DC_IRON_INGOT, 'S', DC_STICK_WOOD);
+            for (BarrelWood wood : BarrelWood.available())
+                addRecipe(new ItemStack(itemBarrel, 1, wood.metadata), " I ", "# #", "S#S", '#', wood.planks(), 'I', DC_IRON_INGOT, 'S', DC_STICK_WOOD);
         }
 
         addRecipe(new ItemStack(itemMashTub), "# #", "I I", "###", 'I', DC_IRON_INGOT, '#', DC_PLANK_WOOD);
@@ -80,10 +82,10 @@ public class PSCrafting
         addMashTubRecipe(new FluidStack(alcTomato, MASH_TUB_CAPACITY), DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO, DC_TOMATO);
         addMashTubRecipe(new FluidStack(alcMilk, MASH_TUB_CAPACITY), milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket, milk_bucket);
 
-        addRecipe(new ItemStack(glassChalice, 4), "# #", " # ", " # ", '#', DC_BLOCK_GLASS_CLEAR);
-        addShapelessRecipe(new ItemStack(shotGlass), DC_BLOCK_GLASS_CLEAR);
+        if (!Drinkware.shared()) addRecipe(new ItemStack(glassChalice, 4), "# #", " # ", " # ", '#', DC_BLOCK_GLASS_CLEAR);
+        if (!Drinkware.shared()) addShapelessRecipe(new ItemStack(shotGlass), DC_BLOCK_GLASS_CLEAR);
         addRecipe(new ItemStack(woodenMug, 8), "# #", "# #", "###", '#', DC_PLANK_WOOD);
-        addRecipe(new ItemStack(stoneCup, 8), "# #", "# #", "###", '#', clay_ball);
+        if (!Drinkware.shared()) addRecipe(new ItemStack(stoneCup, 8), "# #", "# #", "###", '#', clay_ball);
 
         addRecipe(new ItemStack(wineGrapeLattice), "III", "IOI", "OIO", 'I', DC_STICK_WOOD, 'O', DC_PLANK_WOOD);
 
@@ -96,7 +98,8 @@ public class PSCrafting
 
         for (int color = 0; color < ItemDye.field_150922_c.length; color++)
         {
-            addRecipe(new ItemStack(bottle, 8, color), " # ", "# #", "###", '#', new ItemStack(stained_glass, 1, 15 - color));
+            if (!Drinkware.shared()) addRecipe(new ItemStack(bottle, 8, color), " # ", "# #", "###", '#', new ItemStack(stained_glass, 1, 15 - color));
+            if (Drinkware.shared() && color != 15) continue;
             GameRegistry.addRecipe(new RecipeConvertFluidContainer(new ItemStack(molotovCocktail, 1, color), wool, new ItemStack(bottle, 1, color)));
             GameRegistry.addRecipe(new RecipeConvertFluidContainer(new ItemStack(bottle, 1, color), new ItemStack(molotovCocktail, 1, color)));
         }
@@ -152,10 +155,10 @@ public class PSCrafting
         if (PSConfig.enableRiftJars)
             addRecipe(new ItemStack(riftJar), "O-O", "GO ", "OIO", 'O', DC_BLOCK_GLASS_CLEAR, '-', DC_PLANK_WOOD, 'G', DC_GOLD_INGOT, 'I', DC_IRON_INGOT);
 
-        RecipeActionRegistry.addRecipe("ps_pourDrink", new RecipePourDrink());
+        if (!Drinkware.shared()) RecipeActionRegistry.addRecipe("ps_pourDrink", new RecipePourDrink());
 
         GameRegistry.addRecipe(RecipeFillDrink.mixInWater(alcAgave, agaveLeaf, agaveLeaf));
-        GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(peyoteJuice, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_PEYOTE_DRIED, DC_PEYOTE_DRIED));
+        GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(peyoteJuice, Drinkware.shared() ? Drinkware.BOTTLE_VOLUME : FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_PEYOTE_DRIED, DC_PEYOTE_DRIED));
         GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(coffee, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_COFFEE_BEANS, DC_COFFEE_BEANS));
         GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(cocaTea, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_LEAF_COCA, DC_LEAF_COCA));
         GameRegistry.addRecipe(new RecipeFillDrink(new FluidStack(cannabisTea, FluidHelper.MILLIBUCKETS_PER_LITER / 2), water_bucket, DC_LEAF_CANNABIS, DC_LEAF_CANNABIS));

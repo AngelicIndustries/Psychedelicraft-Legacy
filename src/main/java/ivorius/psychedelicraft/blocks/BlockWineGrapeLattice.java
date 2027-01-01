@@ -5,8 +5,8 @@
 
 package ivorius.psychedelicraft.blocks;
 
+import ivorius.psychedelicraft.mods.GrowthcraftGrapes;
 import ivorius.psychedelicraft.Psychedelicraft;
-import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.block.Block;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.material.Material;
@@ -121,7 +121,7 @@ public class BlockWineGrapeLattice extends Block implements IGrowable
         ArrayList<ItemStack> drops = super.getDrops(world, x, y, z, metadata, fortune);
 
         if (metadata >> 1 == 4)
-            drops.add(new ItemStack(PSItems.wineGrapes, world.rand.nextInt(3) + 1));
+            drops.add(new ItemStack(GrowthcraftGrapes.fruit(), world.rand.nextInt(3) + 1));
 
         return drops;
     }
@@ -132,7 +132,7 @@ public class BlockWineGrapeLattice extends Block implements IGrowable
         if (!world.isRemote && meta >> 1 > 0 && entityplayer.getCurrentEquippedItem() != null && entityplayer.getCurrentEquippedItem().getItem() == Items.shears)
         {
             if (meta >> 1 == 4)
-                dropBlockAsItem(world, x, y, z, new ItemStack(PSItems.wineGrapes, world.rand.nextInt(3) + 1));
+                dropBlockAsItem(world, x, y, z, new ItemStack(GrowthcraftGrapes.fruit(), world.rand.nextInt(3) + 1));
 
             world.setBlock(x, y, z, this, (meta & 1 | 2 << 1), 3);
 

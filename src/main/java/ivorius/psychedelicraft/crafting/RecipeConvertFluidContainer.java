@@ -1,5 +1,7 @@
 package ivorius.psychedelicraft.crafting;
 
+import ivorius.psychedelicraft.items.Drinkware;
+import ivorius.psychedelicraft.items.PSItems;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -105,7 +107,14 @@ public class RecipeConvertFluidContainer implements IRecipe
             }
         }
 
-        return required.isEmpty();
+        if (!required.isEmpty()) return false;
+        if (Drinkware.shared() && recipeOutput.getItem() == PSItems.bottle)
+        {
+            FluidStack fluid = ((IFluidContainerItem) drinkHolder.getItem()).getFluid(drinkHolder);
+            if (fluid != null && ((IFluidContainerItem) recipeOutput.getItem()).fill(recipeOutput.copy(), fluid, false) < fluid.amount)
+                return false;
+        }
+        return true;
     }
 
     @Override
@@ -119,7 +128,7 @@ public class RecipeConvertFluidContainer implements IRecipe
         if (containedFluid != null)
             ((IFluidContainerItem) result.getItem()).fill(result, containedFluid, true);
 
-        return result;
+        return Drinkware.afterDrain(result);
     }
 
     @Override
