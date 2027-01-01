@@ -78,6 +78,8 @@ public final class JuniperCompat
             Item boat = new ItemNewBoat(Psychedelicraft.MODID, "juniper",
                     () -> Item.getItemFromBlock(PSBlocks.juniperPlanks), 0, chest, false);
             boat.setUnlocalizedName(Psychedelicraft.MODID + "." + id);
+            // Some Et Futurum versions only use the supplied domain for the entity.
+            boat.setTextureName(Psychedelicraft.MODID + ":" + id);
             boat.setCreativeTab(Psychedelicraft.creativeTab);
             GameRegistry.registerItem(boat, id, Psychedelicraft.MODID);
         }
