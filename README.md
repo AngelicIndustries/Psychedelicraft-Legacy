@@ -27,6 +27,7 @@ Farming, brewing and psychedelic effects for Minecraft 1.7.10, maintained by Ang
 * Find finished products in the Psychedelicraft and Drinks creative tabs. The new lab products have no survival recipes yet.
 * Harmonium and rift jars stay available in creative when their crafting recipes are disabled.
 * NEI support for crafting, drying, alcoholic drinks, slurry, pouring, filling and draining machines, and harvesting (optional).
+* Farmer and dealer offers in NEI with [Mobs Info](https://modrinth.com/mod/mobsinfo) installed.
 * WAILA tooltips for the wooden vat, barrel, distillery, flask and drying table: contents and progress (optional).
 * Watch terrain ripple, change colour and break into patterns. Effects work with the vanilla renderer and Angelica. Shaderpack support depends on the pack's terrain and colour outputs.
 
